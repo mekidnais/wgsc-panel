@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WGSC ONE · Portal</title>
+<style>
+:root{--bg:#0b1220;--card:#162036;--line:#26334f;--tx:#eaf0ff;--mut:#9fb0d0;--acc:#2f6bff;--ok:#2fbf71;--bad:#e5534b;--warn:#e0a526}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+header b{font-size:1.05rem}header a,header button{color:#9cc2ff;background:none;border:0;font:inherit;cursor:pointer;text-decoration:none}
+main{max-width:640px;margin:0 auto;padding:14px 14px 80px}
+nav{display:flex;gap:8px;margin:0 0 14px;overflow:auto}nav button{flex:1;white-space:nowrap;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit}
+nav button.on{background:var(--acc);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+h2{margin:0 0 8px;font-size:1rem}.mut{color:var(--mut);font-size:.9rem}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;border:1px solid}
+.p-pending{color:var(--warn);border-color:var(--warn)}.p-confirmed{color:var(--ok);border-color:var(--ok)}.p-rejected{color:var(--bad);border-color:var(--bad)}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0d1830;color:var(--tx);font:inherit;margin:4px 0 10px}
+label{font-size:.85rem;color:var(--mut)}
+.btn{padding:12px 14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.ghost{background:transparent;border:1px solid var(--line)}.btn:disabled{opacity:.5}
+.msg{min-height:22px;margin:6px 0;font-size:.9rem}.err{color:#ff8b84}.good{color:#7be0a8}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.grid b{display:block;font-size:1.4rem}
+.acts{display:flex;gap:8px;margin-top:8px}.acts .btn{flex:1}
+</style></head><body>
+<header><b>WGSC ONE</b><span id="who" class="mut"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
+<main id="app"><p class="mut">Memuatkan…</p></main>
+<script>
+const SB_URL='https://vfbkccotbamvhumpovuc.supabase.co',SB_KEY='sb_publishable_ajVmWhG_7gG96qZbj2tMag_D2EGS9GM',SESS_K='wgsc1_sess';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sbSess=()=>{try{return JSON.parse(localStorage.getItem(SESS_K)||'null')}catch(e){return null}};
+const sbSave=s=>{if(s&&s.access_token)localStorage.setItem(SESS_K,JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)}))};
+(function(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('access_token')){sbSave({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});history.replaceState(null,'',location.pathname+location.search)}})();
+async function sbFetch(path,opt){const r=await fetch(SB_URL+path,Object.assign({},opt,{headers:Object.assign({apikey:SB_KEY,'Content-Type':'application/json'},opt&&opt.headers)}));let j=null;try{j=await r.json()}catch(e){}return{ok:r.ok,status:r.status,j}}
+async function tok(){const s=sbSess();if(!s)return null;if(s.expires_at-60>Date.now()/1000)return s.access_token;const r=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})});if(r.ok&&r.j&&r.j.access_token){sbSave(r.j);return r.j.access_token}localStorage.removeItem(SESS_K);return null}
+function emailOf(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email.toLowerCase()}catch(e){return''}}
+async function rpc(fn,args){const t=await tok();if(!t)throw new Error('Sesi tamat. Log masuk semula.');const r=await sbFetch('/rest/v1/rpc/'+fn,{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify(args||{})});if(!r.ok)throw new Error((r.j&&r.j.message)||'Gagal. Cuba lagi.');return r.j}
+function login(msg){return new Promise(res=>{const a=$('#app');a.innerHTML='<div class="card"><h2>Log masuk</h2><p class="mut">Guna emel yang didaftarkan dengan WGSC.</p><form id="lf"><label>Emel</label><input id="em" type="email" autocomplete="email" required><label>Kata laluan</label><input id="pw" type="password" autocomplete="current-password"><div id="lm" class="msg err"></div><button class="btn" style="width:100%">Masuk</button></form><p class="mut" style="margin-top:12px">Belum ada kata laluan? Tekan "Hantar pautan emel" selepas isi emel.</p><button id="ml" class="btn ghost" style="width:100%">Hantar pautan emel</button></div>';
+$('#lm').textContent=msg||'';
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#lm').textContent='';const r=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('#em').value.trim(),password:$('#pw').value})});if(!r.ok||!r.j.access_token){$('#lm').textContent='Emel atau kata laluan salah.';return}sbSave(r.j);res()};
+$('#ml').onclick=async()=>{const em=$('#em').value.trim();if(!em){$('#lm').textContent='Isi emel dahulu.';return}const r=await sbFetch('/auth/v1/otp',{method:'POST',body:JSON.stringify({email:em,create_user:true})});$('#lm').className='msg '+(r.ok?'good':'err');$('#lm').textContent=r.ok?'Pautan dihantar. Buka pautan dalam emel pada peranti ini.':'Gagal hantar emel (had emel). Cuba kata laluan.'}})}
+const serial=n=>{n=+n;if(!n)return'';const d=new Date(Date.UTC(1899,11,30)+n*864e5);return d.toISOString().slice(0,10).split('-').reverse().join('/')};
+const stLbl={pending:'Menunggu semakan',confirmed:'Disahkan',rejected:'Ditolak'};
+const pill=s=>'<span class="pill p-'+esc(s)+'">'+esc(stLbl[s]||s)+'</span>';
+const outLbl={Present:'Hadir',Absent:'Tidak hadir',Late:'Lewat'};
+let ME='',ISCOACH=false;
+$('#out').onclick=()=>{localStorage.removeItem(SESS_K);location.reload()};
+
+// ---------- PARENT ----------
+async function parentView(){
+ const kids=await rpc('my_children'),rec=await rpc('my_receipts');
+ const a=$('#app');
+ if(!kids.length){a.innerHTML='<div class="card"><h2>Belum ada anak dipautkan</h2><p class="mut">Emel ini ('+esc(ME)+') belum dipautkan kepada pelajar. Minta jurulatih WGSC menambahnya.</p></div>';return}
+ let cur=kids[0].student_id,tab='home';
+ const draw=()=>{const k=kids.find(x=>x.student_id===cur);
+  const att=k.attendance||[],pres=att.filter(x=>x.outcome==='Present').length,abs=att.filter(x=>/Absent/.test(x.outcome||'')).length;
+  const en=(k.enrollments||[]);
+  let h='';
+  if(kids.length>1)h+='<select id="kid">'+kids.map(x=>'<option value="'+esc(x.student_id)+'"'+(x.student_id===cur?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
+  h+='<nav><button data-t="home" class="'+(tab==='home'?'on':'')+'">Utama</button><button data-t="pay" class="'+(tab==='pay'?'on':'')+'">Bayaran</button><button data-t="prog" class="'+(tab==='prog'?'on':'')+'">Progress</button></nav>';
+  if(tab==='home'){
+   h+='<div class="card"><h2>'+esc(k.name)+'</h2><div class="mut">'+esc(k.day||'')+' · '+esc(k.location||'')+'</div></div>';
+   h+='<div class="card"><h2>Kehadiran</h2><div class="grid"><div><b>'+pres+'</b><span class="mut">Hadir</span></div><div><b>'+abs+'</b><span class="mut">Tidak hadir</span></div><div><b>'+att.length+'</b><span class="mut">Jumlah rekod</span></div></div></div>';
+   h+='<div class="card"><h2>Rekod terkini</h2>'+(att.length?att.slice(-8).reverse().map(x=>'<div class="row"><span>'+esc(serial(x.date))+'</span><span>'+esc(outLbl[x.outcome]||x.outcome)+'</span></div>').join(''):'<p class="mut">Belum ada rekod.</p>')+'</div>';
+  }
+  if(tab==='pay'){
+   h+='<div class="card"><h2>Pakej</h2>'+(en.length?en.map(e=>'<div class="row"><span>Pakej '+esc(e.package||'-')+' kelas</span><span>Baki kelas: <b>'+esc(e.credits==null?'-':e.credits)+'</b></span></div><div class="row"><span class="mut">Status bayaran rasmi</span><span>'+esc(e.pay_status||'-')+(e.pay_date?' · '+esc(serial(e.pay_date)):'')+'</span></div>').join(''):'<p class="mut">Tiada pakej direkod.</p>')+'</div>';
+   h+='<div class="card"><h2>Hantar resit</h2><form id="rf"><label>Tarikh bayaran</label><input id="rd" type="date" required><label>Jumlah (RM, pilihan)</label><input id="ra" type="number" step="0.01" min="0" inputmode="decimal"><label>Nota (pilihan)</label><input id="rn" maxlength="200" placeholder="cth. Pakej 4 kelas Disember"><label>Fail resit (gambar atau PDF, maks 5 MB)</label><input id="rfile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><div id="rm" class="msg"></div><button class="btn" style="width:100%">Hantar resit</button></form></div>';
+   const mine=rec.filter(r=>r.student_id===cur);
+   h+='<div class="card"><h2>Resit saya</h2>'+(mine.length?mine.map(r=>'<div class="row"><span>'+esc(r.paid_date||'')+(r.amount?' · RM'+esc(r.amount):'')+'<br><span class="mut">'+esc(r.note||'')+(r.status==='rejected'&&r.reject_reason?' · '+esc(r.reject_reason):'')+'</span></span>'+pill(r.status)+'</div>').join(''):'<p class="mut">Belum ada resit dihantar.</p>')+'</div>';
+  }
+  if(tab==='prog')h+='<div class="card"><h2>Progress</h2><p class="mut">Tahap kemahiran dan nota jurulatih akan dipaparkan di sini selepas diluluskan oleh jurulatih. Belum aktif.</p></div>';
+  $('#app').innerHTML=h;
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+  const ks=$('#kid');if(ks)ks.onchange=()=>{cur=ks.value;draw()};
+  const rf=$('#rf');if(rf)rf.onsubmit=async e=>{e.preventDefault();const f=$('#rfile').files[0],m=$('#rm');m.className='msg';m.textContent='';
+   if(!f){return}if(f.size>5*1048576){m.className='msg err';m.textContent='Fail melebihi 5 MB.';return}
+   const btn=rf.querySelector('button');btn.disabled=true;m.textContent='Menghantar…';
+   try{const ext=(f.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,5).toLowerCase();const path=ME+'/'+crypto.randomUUID()+'.'+ext;const t=await tok();
+    const up=await fetch(SB_URL+'/storage/v1/object/receipts/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':f.type,'x-upsert':'false'},body:f});
+    if(!up.ok)throw new Error('Muat naik gagal. Pastikan fail gambar atau PDF.');
+    await rpc('add_receipt',{p_student:cur,p_paid:$('#rd').value,p_amount:$('#ra').value?+$('#ra').value:null,p_note:$('#rn').value,p_path:path});
+    rec.unshift({student_id:cur,paid_date:$('#rd').value,amount:$('#ra').value,note:$('#rn').value,status:'pending'});m.className='msg good';draw();$('#rm').className='msg good';$('#rm').textContent='Resit dihantar. Menunggu semakan jurulatih.'}
+   catch(x){m.className='msg err';m.textContent=x.message;btn.disabled=false}};
+ };draw();
+}
+
+// ---------- COACH ----------
+async function coachView(){
+ let tab='rec';const state=await rpc('get_state');const stu=state.data.Students||[];
+ const render=async()=>{
+  let h='<nav><button data-t="rec" class="'+(tab==='rec'?'on':'')+'">Resit</button><button data-t="lnk" class="'+(tab==='lnk'?'on':'')+'">Pautan parent</button></nav>';
+  if(tab==='rec'){const R=await rpc('coach_receipts');const pend=R.filter(r=>r.status==='pending'),rest=R.filter(r=>r.status!=='pending');
+   const item=r=>'<div class="card"><div class="row"><b>'+esc(r.student_name||r.student_id)+'</b>'+pill(r.status)+'</div><div class="mut">'+esc(r.parent_email)+'<br>Tarikh bayar: '+esc(r.paid_date||'-')+(r.amount?' · RM'+esc(r.amount):'')+(r.note?'<br>'+esc(r.note):'')+(r.reject_reason?'<br>Sebab tolak: '+esc(r.reject_reason):'')+'</div><div class="acts"><button class="btn ghost" data-v="'+esc(r.file_path)+'">Lihat resit</button>'+(r.status==='pending'?'<button class="btn ok" data-ok="'+r.id+'">Sahkan</button><button class="btn bad" data-no="'+r.id+'">Tolak</button>':'')+'</div></div>';
+   h+='<h2>Menunggu semakan ('+pend.length+')</h2>'+(pend.map(item).join('')||'<p class="mut">Tiada resit menunggu.</p>')+(rest.length?'<h2 style="margin-top:18px">Sudah disemak</h2>'+rest.map(item).join(''):'');
+   h+='<p class="mut">Mengesahkan resit tidak mengubah rekod rasmi di Sheet. Kemas kini pakej dan kredit masih dibuat oleh jurulatih.</p>';
+  }else{const L=await rpc('coach_links');const nm=id=>(stu.find(s=>s.Student_ID===id)||{}).Student_Name||id;
+   h+='<div class="card"><h2>Tambah pautan parent</h2><form id="lf2"><label>Emel parent</label><input id="le" type="email" required><label>Anak</label><select id="ls">'+stu.map(s=>'<option value="'+esc(s.Student_ID)+'">'+esc(s.Student_Name)+'</option>').join('')+'</select><button class="btn" style="width:100%">Pautkan</button></form></div>';
+   h+='<div class="card"><h2>Pautan sedia ada ('+L.length+')</h2>'+(L.map(l=>'<div class="row"><span>'+esc(l.email)+'<br><span class="mut">'+esc(nm(l.student_id))+'</span></span><button class="btn ghost" data-rm="'+esc(l.email)+'|'+esc(l.student_id)+'">Buang</button></div>').join('')||'<p class="mut">Belum ada.</p>')+'</div>';}
+  $('#app').innerHTML=h;
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const t=await tok();const r=await sbFetch('/storage/v1/object/sign/receipts/'+b.dataset.v.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({expiresIn:300})});if(r.ok&&r.j.signedURL)window.open(SB_URL+'/storage/v1'+r.j.signedURL,'_blank');else alert('Tak dapat buka fail.')});
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;await rpc('review_receipt',{p_id:b.dataset.ok,p_status:'confirmed',p_reason:null});render()});
+  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{const why=prompt('Sebab tolak (parent akan nampak):');if(why===null)return;await rpc('review_receipt',{p_id:b.dataset.no,p_status:'rejected',p_reason:why});render()});
+  const lf=$('#lf2');if(lf)lf.onsubmit=async e=>{e.preventDefault();await rpc('coach_set_link',{p_email:$('#le').value,p_student:$('#ls').value,p_on:true});render()};
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const[e,s]=b.dataset.rm.split('|');if(!confirm('Buang pautan ini?'))return;await rpc('coach_set_link',{p_email:e,p_student:s,p_on:false});render()});
+ };await render();
+}
+
+(async()=>{
+ try{let t=await tok();if(!t){await login();t=await tok()}
+  ME=emailOf(t);$('#who').textContent=ME;
+  let c=false;try{c=await rpc('is_coach')}catch(e){}ISCOACH=c===true;
+  if(ISCOACH){$('#panel').style.display='';await coachView()}else await parentView();
+ }catch(e){$('#app').innerHTML='<div class="card"><h2>Ralat</h2><p class="err">'+esc(e.message)+'</p><button class="btn" onclick="location.reload()">Cuba lagi</button></div>'}
+})();
+</script></body></html>
