@@ -19,6 +19,7 @@ label{font-size:.85rem;color:var(--mut)}
 .btn{padding:12px 14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.ghost{background:transparent;border:1px solid var(--line)}.btn:disabled{opacity:.5}
 .msg{min-height:22px;margin:6px 0;font-size:.9rem}.err{color:#ff8b84}.good{color:#7be0a8}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.grid b{display:block;font-size:1.4rem}
+.p-due{color:#fff;background:var(--bad);border-color:var(--bad)}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.head h2{margin:0}.card.due{border-color:var(--bad)}.pay{display:flex;gap:8px;align-items:center}.pay input{margin:0}
 .acts{display:flex;gap:8px;margin-top:8px}.acts .btn{flex:1}
 </style></head><body>
 <header><b>WGSC ONE</b><span id="who" class="mut"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
@@ -43,27 +44,36 @@ const stLbl={pending:'Menunggu semakan',confirmed:'Disahkan',rejected:'Ditolak'}
 const pill=s=>'<span class="pill p-'+esc(s)+'">'+esc(stLbl[s]||s)+'</span>';
 const outLbl={Present:'Hadir',Absent:'Tidak hadir',Late:'Lewat'};
 let ME='',ISCOACH=false;
+const dmy=d=>String(d||'').split('-').reverse().join('/');
+// Kelas "Hadir" disusun ikut tarikh, dipecah ikut saiz pakej; setiap set ada satu tarikh bayar.
+function blocks(dates,size,pays){const d=dates.map(Number).filter(Boolean).sort((a,b)=>a-b),n=+size||1,P={};(pays||[]).forEach(p=>P[p.block_no]=p.paid_date);
+ const max=Math.max(Math.ceil(d.length/n),0,...Object.keys(P).map(Number));
+ return Array.from({length:max},(_,i)=>({no:i+1,size:n,dates:d.slice(i*n,i*n+n),paid:P[i+1]||''}))}
 $('#out').onclick=()=>{localStorage.removeItem(SESS_K);location.reload()};
 
 // ---------- PARENT ----------
 async function parentView(){
- const kids=await rpc('my_children'),rec=await rpc('my_receipts');
+ const kids=await rpc('my_children'),rec=await rpc('my_receipts'),pays=await rpc('my_payments');
  const a=$('#app');
  if(!kids.length){a.innerHTML='<div class="card"><h2>Belum ada anak dipautkan</h2><p class="mut">Emel ini ('+esc(ME)+') belum dipautkan kepada pelajar. Minta jurulatih WGSC menambahnya.</p></div>';return}
  let cur=kids[0].student_id,tab='home';
  const draw=()=>{const k=kids.find(x=>x.student_id===cur);
   const att=k.attendance||[],pres=att.filter(x=>x.outcome==='Present').length,abs=att.filter(x=>/Absent/.test(x.outcome||'')).length;
   const en=(k.enrollments||[]);
+  const size=(en[0]||{}).package;
+  const B=blocks(att.filter(x=>x.outcome==='Present').map(x=>x.date),size,pays.filter(p=>p.student_id===cur));
+  const due=B.filter(b=>!b.paid),waiting=rec.some(r=>r.student_id===cur&&r.status==='pending');
   let h='';
   if(kids.length>1)h+='<select id="kid">'+kids.map(x=>'<option value="'+esc(x.student_id)+'"'+(x.student_id===cur?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
   h+='<nav><button data-t="home" class="'+(tab==='home'?'on':'')+'">Utama</button><button data-t="pay" class="'+(tab==='pay'?'on':'')+'">Bayaran</button><button data-t="prog" class="'+(tab==='prog'?'on':'')+'">Progress</button></nav>';
   if(tab==='home'){
+   if(due.length)h+='<div class="card due"><div class="head"><h2>Bayaran belum direkod</h2><span class="pill p-due">Belum bayar</span></div><div class="mut">'+due.map(b=>'Set '+b.no).join(', ')+(waiting?' · resit anda sedang disemak':'')+'. Lihat tab Bayaran.</div></div>';
    h+='<div class="card"><h2>'+esc(k.name)+'</h2><div class="mut">'+esc(k.day||'')+' · '+esc(k.location||'')+'</div></div>';
    h+='<div class="card"><h2>Kehadiran</h2><div class="grid"><div><b>'+pres+'</b><span class="mut">Hadir</span></div><div><b>'+abs+'</b><span class="mut">Tidak hadir</span></div><div><b>'+att.length+'</b><span class="mut">Jumlah rekod</span></div></div></div>';
    h+='<div class="card"><h2>Rekod terkini</h2>'+(att.length?att.slice(-8).reverse().map(x=>'<div class="row"><span>'+esc(serial(x.date))+'</span><span>'+esc(outLbl[x.outcome]||x.outcome)+'</span></div>').join(''):'<p class="mut">Belum ada rekod.</p>')+'</div>';
   }
   if(tab==='pay'){
-   h+='<div class="card"><h2>Pakej</h2>'+(en.length?en.map(e=>'<div class="row"><span>Pakej '+esc(e.package||'-')+' kelas</span><span>Baki kelas: <b>'+esc(e.credits==null?'-':e.credits)+'</b></span></div><div class="row"><span class="mut">Status bayaran rasmi</span><span>'+esc(e.pay_status||'-')+(e.pay_date?' · '+esc(serial(e.pay_date)):'')+'</span></div>').join(''):'<p class="mut">Tiada pakej direkod.</p>')+'</div>';
+   h+=B.length?B.slice().reverse().map(b=>'<div class="card'+(b.paid?'':' due')+'"><div class="head"><h2>'+(b.size>1?'Set '+b.no+' · '+b.size+' kelas':'Kelas '+b.no)+'</h2><span class="pill '+(b.paid?'p-confirmed':'p-due')+'">'+(b.paid?'Dibayar':'Belum bayar')+'</span></div><div class="mut">Tarikh bayar: '+(b.paid?esc(dmy(b.paid)):'-')+'</div>'+Array.from({length:b.size},(_,i)=>'<div class="row"><span>Kelas '+(i+1)+'</span><span'+(b.dates[i]?'':' class="mut"')+'>'+(b.dates[i]?esc(serial(b.dates[i])):'Belum berlangsung')+'</span></div>').join('')+'</div>').join(''):'<div class="card"><p class="mut">Belum ada kelas atau bayaran direkod.</p></div>';
    h+='<div class="card"><h2>Hantar resit</h2><form id="rf"><label>Tarikh bayaran</label><input id="rd" type="date" required><label>Jumlah (RM, pilihan)</label><input id="ra" type="number" step="0.01" min="0" inputmode="decimal"><label>Nota (pilihan)</label><input id="rn" maxlength="200" placeholder="cth. Pakej 4 kelas Disember"><label>Fail resit (gambar atau PDF, maks 5 MB)</label><input id="rfile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><div id="rm" class="msg"></div><button class="btn" style="width:100%">Hantar resit</button></form></div>';
    const mine=rec.filter(r=>r.student_id===cur);
    h+='<div class="card"><h2>Resit saya</h2>'+(mine.length?mine.map(r=>'<div class="row"><span>'+esc(r.paid_date||'')+(r.amount?' · RM'+esc(r.amount):'')+'<br><span class="mut">'+esc(r.note||'')+(r.status==='rejected'&&r.reject_reason?' · '+esc(r.reject_reason):'')+'</span></span>'+pill(r.status)+'</div>').join(''):'<p class="mut">Belum ada resit dihantar.</p>')+'</div>';
@@ -86,20 +96,25 @@ async function parentView(){
 
 // ---------- COACH ----------
 async function coachView(){
- let tab='rec';const state=await rpc('get_state');const stu=state.data.Students||[];
+ let tab='rec',open='';const state=await rpc('get_state');const stu=state.data.Students||[];
  const render=async()=>{
-  let h='<nav><button data-t="rec" class="'+(tab==='rec'?'on':'')+'">Resit</button><button data-t="lnk" class="'+(tab==='lnk'?'on':'')+'">Pautan parent</button></nav>';
+  let h='<nav><button data-t="rec" class="'+(tab==='rec'?'on':'')+'">Resit</button><button data-t="due" class="'+(tab==='due'?'on':'')+'">Bayaran</button><button data-t="lnk" class="'+(tab==='lnk'?'on':'')+'">Pautan parent</button></nav>';
   if(tab==='rec'){const R=await rpc('coach_receipts');const pend=R.filter(r=>r.status==='pending'),rest=R.filter(r=>r.status!=='pending');
    const item=r=>'<div class="card"><div class="row"><b>'+esc(r.student_name||r.student_id)+'</b>'+pill(r.status)+'</div><div class="mut">'+esc(r.parent_email)+'<br>Tarikh bayar: '+esc(r.paid_date||'-')+(r.amount?' · RM'+esc(r.amount):'')+(r.note?'<br>'+esc(r.note):'')+(r.reject_reason?'<br>Sebab tolak: '+esc(r.reject_reason):'')+'</div><div class="acts"><button class="btn ghost" data-v="'+esc(r.file_path)+'">Lihat resit</button>'+(r.status==='pending'?'<button class="btn ok" data-ok="'+r.id+'">Sahkan</button><button class="btn bad" data-no="'+r.id+'">Tolak</button>':'')+'</div></div>';
    h+='<h2>Menunggu semakan ('+pend.length+')</h2>'+(pend.map(item).join('')||'<p class="mut">Tiada resit menunggu.</p>')+(rest.length?'<h2 style="margin-top:18px">Sudah disemak</h2>'+rest.map(item).join(''):'');
    h+='<p class="mut">Mengesahkan resit tidak mengubah rekod rasmi di Sheet. Kemas kini pakej dan kredit masih dibuat oleh jurulatih.</p>';
+  }else if(tab==='due'){const C=(await rpc('coach_payments')).map(c=>Object.assign(c,{B:blocks(c.dates||[],c.package,c.payments)}));const owe=c=>c.B.filter(b=>!b.paid).length;C.sort((x,y)=>owe(y)-owe(x));
+   h+='<p class="mut">'+C.filter(owe).length+' pelajar ada set belum bayar. Isi tarikh bayar dan tekan Simpan. Kosongkan tarikh untuk buang.</p>'+C.map(c=>'<details class="card" data-s="'+esc(c.student_id)+'"'+(open===c.student_id?' open':'')+'><summary><b>'+esc(c.name)+'</b> '+(owe(c)?'<span class="pill p-due">'+owe(c)+' belum bayar</span>':'<span class="pill p-confirmed">OK</span>')+'</summary>'+c.B.concat({no:c.B.length+1,size:+c.package||1,dates:[],paid:''}).map(b=>'<div class="row" style="display:block"><div>'+(b.size>1?'Set ':'Kelas ')+b.no+' <span class="mut">'+(b.dates.map(serial).join(', ')||'belum berlangsung')+'</span></div><div class="pay"><input type="date" value="'+esc(b.paid)+'"><button class="btn ghost" data-pay="'+esc(c.student_id)+'|'+b.no+'">Simpan</button></div></div>').join('')+'</details>').join('');
   }else{const L=await rpc('coach_links');const nm=id=>(stu.find(s=>s.Student_ID===id)||{}).Student_Name||id;
    h+='<div class="card"><h2>Tambah pautan parent</h2><form id="lf2"><label>Emel parent</label><input id="le" type="email" required><label>Anak</label><select id="ls">'+stu.map(s=>'<option value="'+esc(s.Student_ID)+'">'+esc(s.Student_Name)+'</option>').join('')+'</select><button class="btn" style="width:100%">Pautkan</button></form></div>';
    h+='<div class="card"><h2>Pautan sedia ada ('+L.length+')</h2>'+(L.map(l=>'<div class="row"><span>'+esc(l.email)+'<br><span class="mut">'+esc(nm(l.student_id))+'</span></span><button class="btn ghost" data-rm="'+esc(l.email)+'|'+esc(l.student_id)+'">Buang</button></div>').join('')||'<p class="mut">Belum ada.</p>')+'</div>';}
   $('#app').innerHTML=h;
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const t=await tok();const r=await sbFetch('/storage/v1/object/sign/receipts/'+b.dataset.v.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({expiresIn:300})});if(r.ok&&r.j.signedURL)window.open(SB_URL+'/storage/v1'+r.j.signedURL,'_blank');else alert('Tak dapat buka fail.')});
-  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;await rpc('review_receipt',{p_id:b.dataset.ok,p_status:'confirmed',p_reason:null});render()});
+  document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=async()=>{b.disabled=true;const[s,n]=b.dataset.pay.split('|');open=s;try{await rpc('coach_set_payment',{p_student:s,p_block:+n,p_date:b.previousElementSibling.value||null});await render()}catch(x){alert(x.message);b.disabled=false}});
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=(await rpc('coach_receipts')).find(x=>String(x.id)===b.dataset.ok);await rpc('review_receipt',{p_id:b.dataset.ok,p_status:'confirmed',p_reason:null});
+   const c=r&&(await rpc('coach_payments')).find(x=>x.student_id===r.student_id);
+   if(c&&r.paid_date){const B=blocks(c.dates||[],c.package,c.payments),f=B.find(x=>!x.paid),no=f?f.no:B.length+1;if(confirm('Rekod bayaran '+dmy(r.paid_date)+' untuk '+c.name+', Set '+no+'?'))await rpc('coach_set_payment',{p_student:r.student_id,p_block:no,p_date:r.paid_date})}render()});
   document.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{const why=prompt('Sebab tolak (parent akan nampak):');if(why===null)return;await rpc('review_receipt',{p_id:b.dataset.no,p_status:'rejected',p_reason:why});render()});
   const lf=$('#lf2');if(lf)lf.onsubmit=async e=>{e.preventDefault();await rpc('coach_set_link',{p_email:$('#le').value,p_student:$('#ls').value,p_on:true});render()};
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const[e,s]=b.dataset.rm.split('|');if(!confirm('Buang pautan ini?'))return;await rpc('coach_set_link',{p_email:e,p_student:s,p_on:false});render()});
