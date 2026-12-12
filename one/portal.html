@@ -1,28 +1,54 @@
 <!doctype html>
 <html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WGSC ONE · Portal</title>
+<meta name="theme-color" content="#071426">
 <style>
-:root{--bg:#0b1220;--card:#162036;--line:#26334f;--tx:#eaf0ff;--mut:#9fb0d0;--acc:#2f6bff;--ok:#2fbf71;--bad:#e5534b;--warn:#e0a526}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
-header b{font-size:1.05rem}header a,header button{color:#9cc2ff;background:none;border:0;font:inherit;cursor:pointer;text-decoration:none}
-main{max-width:640px;margin:0 auto;padding:14px 14px 80px}
-nav{display:flex;gap:8px;margin:0 0 14px;overflow:auto}nav button{flex:1;white-space:nowrap;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit}
-nav button.on{background:var(--acc);border-color:var(--acc)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
-h2{margin:0 0 8px;font-size:1rem}.mut{color:var(--mut);font-size:.9rem}
-.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
-.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;border:1px solid}
-.p-pending{color:var(--warn);border-color:var(--warn)}.p-confirmed{color:var(--ok);border-color:var(--ok)}.p-rejected{color:var(--bad);border-color:var(--bad)}
-input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0d1830;color:var(--tx);font:inherit;margin:4px 0 10px}
+:root{--bg:#071426;--card:#0f2039;--card2:#142a49;--line:#22395c;--tx:#eef6ff;--mut:#93abcb;--acc:#19d3f3;--ink:#04202b;--ok:#34d399;--bad:#ff7a7a;--warn:#f5b942}
+*{box-sizing:border-box}body{margin:0;background:var(--bg) radial-gradient(120% 420px at 50% -80px,#11406a 0,transparent 70%) no-repeat;color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto;padding:16px 16px 6px}
+header svg{flex:none}header b{font-size:1.05rem;letter-spacing:.06em}header .sp{flex:1}
+header a,header button{color:var(--mut);background:none;border:0;font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;padding:6px}
+#who{display:none}
+main{max-width:640px;margin:0 auto;padding:10px 16px 110px}
+nav{display:flex;gap:4px;margin:0 0 16px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border:0;border-radius:13px;background:none;color:var(--mut);font:inherit;font-size:.85rem;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--acc);color:var(--ink);font-weight:700}
+nav.tabs{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(608px,calc(100% - 24px));margin:0;z-index:5;box-shadow:0 10px 30px #0008;padding-bottom:max(5px,env(safe-area-inset-bottom))}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:0 0 14px}
+.card.due{border-color:#ff7a7a80}
+.alert{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#3a1b2b;border:1px solid #ff7a7a66;border-radius:18px;padding:14px 16px;margin:0 0 14px;color:var(--tx);font:inherit;cursor:pointer}
+.alert i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--bad);color:#2b0710;display:grid;place-items:center;font-style:normal;font-weight:800}
+.kids{display:flex;gap:8px;overflow:auto;margin:0 0 14px}
+.kids button{flex:none;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.kids button.on{border-color:var(--acc);background:#0d3b52}
+.hero{display:flex;gap:14px;align-items:center;margin:4px 0 18px}
+.av{flex:none;width:58px;height:58px;border-radius:50%;background:linear-gradient(140deg,var(--acc),#2f7bff);color:var(--ink);display:grid;place-items:center;font-size:1.5rem;font-weight:800}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em;line-height:1.2}
+h2{margin:0;font-size:1.05rem}h3{margin:22px 2px 10px;font-size:.95rem;color:var(--mut);font-weight:600}
+.mut{color:var(--mut);font-size:.9rem}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.big{font-size:2.4rem;font-weight:800;line-height:1;margin:14px 0 2px;font-variant-numeric:tabular-nums}.big small{font-size:1rem;color:var(--mut);font-weight:500}
+.lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;text-align:center}
+.lanes div{font-size:.8rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.lanes i{display:block;height:10px;border-radius:99px;background:var(--card2);margin-bottom:8px}
+.lanes .done{color:var(--tx)}.lanes .done i{background:linear-gradient(90deg,#2f7bff,var(--acc))}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stats .card b{display:block;font-size:1.8rem;line-height:1.1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.tick{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#12443c;color:var(--ok);margin-right:10px;font-size:.8rem;font-weight:800}.tick.no{background:var(--card2);color:var(--mut)}
+.pill{display:inline-block;flex:none;padding:4px 12px;border-radius:99px;font-size:.78rem;font-weight:700}
+.p-pending{color:var(--warn);background:#f5b94222}.p-confirmed{color:var(--ok);background:#34d39922}.p-rejected{color:var(--bad);background:#ff7a7a22}.p-due{color:#2b0710;background:var(--bad)}.p-now{color:var(--acc);background:#19d3f322}
+details.card summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}details.card summary::-webkit-details-marker{display:none}
+.empty{text-align:center;padding:34px 20px}.empty p{margin:8px 0 0}
+input,select,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#091a30;color:var(--tx);font:inherit;margin:6px 0 12px;color-scheme:dark}
 label{font-size:.85rem;color:var(--mut)}
-.btn{padding:12px 14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.ghost{background:transparent;border:1px solid var(--line)}.btn:disabled{opacity:.5}
-.msg{min-height:22px;margin:6px 0;font-size:.9rem}.err{color:#ff8b84}.good{color:#7be0a8}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.grid b{display:block;font-size:1.4rem}
-.p-due{color:#fff;background:var(--bad);border-color:var(--bad)}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.head h2{margin:0}.card.due{border-color:var(--bad)}.pay{display:flex;gap:8px;align-items:center}.pay input{margin:0}
-.acts{display:flex;gap:8px;margin-top:8px}.acts .btn{flex:1}
+.pay{display:flex;gap:8px;align-items:center}.pay input{margin:0}
+.btn{padding:13px 16px;border:0;border-radius:14px;background:var(--acc);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx);font-weight:500}.btn:disabled{opacity:.5}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.msg{min-height:22px;margin:6px 0;font-size:.9rem}.err{color:#ff9a9a}.good{color:#7be0a8}
+.acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1}
 </style></head><body>
-<header><b>WGSC ONE</b><span id="who" class="mut"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
+<header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#19d3f3"/><path d="M6 14c3.3-3.5 6.700-3.500 10 0s6.700 3.500 10 0M6 21c3.300-3.500 6.700-3.500 10 0s6.700 3.500 10 0" fill="none" stroke="#04202b" stroke-width="2.600" stroke-linecap="round"/></svg><b>WGSC ONE</b><span id="who" class="mut"></span><span class="sp"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
 <main id="app"><p class="mut">Memuatkan…</p></main>
 <script>
 const SB_URL='https://vfbkccotbamvhumpovuc.supabase.co',SB_KEY='sb_publishable_ajVmWhG_7gG96qZbj2tMag_D2EGS9GM',SESS_K='wgsc1_sess';
@@ -35,7 +61,7 @@ async function sbFetch(path,opt){const r=await fetch(SB_URL+path,Object.assign({
 async function tok(){const s=sbSess();if(!s)return null;if(s.expires_at-60>Date.now()/1000)return s.access_token;const r=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})});if(r.ok&&r.j&&r.j.access_token){sbSave(r.j);return r.j.access_token}localStorage.removeItem(SESS_K);return null}
 function emailOf(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email.toLowerCase()}catch(e){return''}}
 async function rpc(fn,args){const t=await tok();if(!t)throw new Error('Sesi tamat. Log masuk semula.');const r=await sbFetch('/rest/v1/rpc/'+fn,{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify(args||{})});if(!r.ok)throw new Error((r.j&&r.j.message)||'Gagal. Cuba lagi.');return r.j}
-function login(msg){return new Promise(res=>{const a=$('#app');a.innerHTML='<div class="card"><h2>Log masuk</h2><p class="mut">Guna emel yang didaftarkan dengan WGSC.</p><form id="lf"><label>Emel</label><input id="em" type="email" autocomplete="email" required><label>Kata laluan</label><input id="pw" type="password" autocomplete="current-password"><div id="lm" class="msg err"></div><button class="btn" style="width:100%">Masuk</button></form><p class="mut" style="margin-top:12px">Belum ada kata laluan? Tekan "Hantar pautan emel" selepas isi emel.</p><button id="ml" class="btn ghost" style="width:100%">Hantar pautan emel</button></div>';
+function login(msg){return new Promise(res=>{const a=$('#app');a.innerHTML='<div class="card" style="margin-top:24px"><h1>Selamat datang</h1><p class="mut">Water Glider Swim Club. Guna emel yang didaftarkan dengan WGSC.</p><form id="lf"><label>Emel</label><input id="em" type="email" autocomplete="email" required><label>Kata laluan</label><input id="pw" type="password" autocomplete="current-password"><div id="lm" class="msg err"></div><button class="btn" style="width:100%">Masuk</button></form><p class="mut" style="margin-top:12px">Belum ada kata laluan? Tekan "Hantar pautan emel" selepas isi emel.</p><button id="ml" class="btn ghost" style="width:100%">Hantar pautan emel</button></div>';
 $('#lm').textContent=msg||'';
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lm').textContent='';const r=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('#em').value.trim(),password:$('#pw').value})});if(!r.ok||!r.j.access_token){$('#lm').textContent='Emel atau kata laluan salah.';return}sbSave(r.j);res()};
 $('#ml').onclick=async()=>{const em=$('#em').value.trim();if(!em){$('#lm').textContent='Isi emel dahulu.';return}const r=await sbFetch('/auth/v1/otp',{method:'POST',body:JSON.stringify({email:em,create_user:true})});$('#lm').className='msg '+(r.ok?'good':'err');$('#lm').textContent=r.ok?'Pautan dihantar. Buka pautan dalam emel pada peranti ini.':'Gagal hantar emel (had emel). Cuba kata laluan.'}})}
@@ -44,6 +70,12 @@ const stLbl={pending:'Menunggu semakan',confirmed:'Disahkan',rejected:'Ditolak'}
 const pill=s=>'<span class="pill p-'+esc(s)+'">'+esc(stLbl[s]||s)+'</span>';
 const outLbl={Present:'Hadir',Absent:'Tidak hadir',Late:'Lewat'};
 let ME='',ISCOACH=false;
+const dayMy={Monday:'Isnin',Tuesday:'Selasa',Wednesday:'Rabu',Thursday:'Khamis',Friday:'Jumaat',Saturday:'Sabtu',Sunday:'Ahad'};
+const short=n=>serial(n).slice(0,5);
+const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const ICON={home:svg('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),pay:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),prog:svg('<path d="M5 20v-6M12 20V5M19 20v-10"/>')};
+const lanes=b=>'<div class="lanes" style="grid-template-columns:repeat('+Math.min(b.size,4)+',1fr)">'+Array.from({length:b.size},(_,i)=>'<div class="'+(b.dates[i]?'done':'')+'"><i></i>'+(b.dates[i]?short(b.dates[i]):'Kelas '+(i+1))+'</div>').join('')+'</div>';
+const payPill=b=>'<span class="pill '+(b.paid?'p-confirmed':'p-due')+'">'+(b.paid?'Dibayar':'Belum bayar')+'</span>';
 const dmy=d=>String(d||'').split('-').reverse().join('/');
 // Kelas "Hadir" disusun ikut tarikh, dipecah ikut saiz pakej; setiap set ada satu tarikh bayar.
 function blocks(dates,size,pays){const d=dates.map(Number).filter(Boolean).sort((a,b)=>a-b),n=+size||1,P={};(pays||[]).forEach(p=>P[p.block_no]=p.paid_date);
@@ -64,24 +96,27 @@ async function parentView(){
   const B=blocks(att.filter(x=>x.outcome==='Present').map(x=>x.date),size,pays.filter(p=>p.student_id===cur));
   const due=B.filter(b=>!b.paid),waiting=rec.some(r=>r.student_id===cur&&r.status==='pending');
   let h='';
-  if(kids.length>1)h+='<select id="kid">'+kids.map(x=>'<option value="'+esc(x.student_id)+'"'+(x.student_id===cur?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
-  h+='<nav><button data-t="home" class="'+(tab==='home'?'on':'')+'">Utama</button><button data-t="pay" class="'+(tab==='pay'?'on':'')+'">Bayaran</button><button data-t="prog" class="'+(tab==='prog'?'on':'')+'">Progress</button></nav>';
+  if(kids.length>1)h+='<div class="kids">'+kids.map(x=>'<button data-kid="'+esc(x.student_id)+'" class="'+(x.student_id===cur?'on':'')+'">'+esc(x.name)+'</button>').join('')+'</div>';
+  h+='<div class="hero"><div class="av">'+esc(String(k.name||'?').charAt(0))+'</div><div><h1>'+esc(k.name)+'</h1><div class="mut">'+esc(dayMy[k.day]||k.day||'')+' · '+esc(k.location||'')+'</div></div></div>';
+  h+='<nav class="tabs">'+[['home','Utama'],['pay','Bayaran'],['prog','Progress']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+'</button>').join('')+'</nav>';
   if(tab==='home'){
-   if(due.length)h+='<div class="card due"><div class="head"><h2>Bayaran belum direkod</h2><span class="pill p-due">Belum bayar</span></div><div class="mut">'+due.map(b=>'Set '+b.no).join(', ')+(waiting?' · resit anda sedang disemak':'')+'. Lihat tab Bayaran.</div></div>';
-   h+='<div class="card"><h2>'+esc(k.name)+'</h2><div class="mut">'+esc(k.day||'')+' · '+esc(k.location||'')+'</div></div>';
-   h+='<div class="card"><h2>Kehadiran</h2><div class="grid"><div><b>'+pres+'</b><span class="mut">Hadir</span></div><div><b>'+abs+'</b><span class="mut">Tidak hadir</span></div><div><b>'+att.length+'</b><span class="mut">Jumlah rekod</span></div></div></div>';
-   h+='<div class="card"><h2>Rekod terkini</h2>'+(att.length?att.slice(-8).reverse().map(x=>'<div class="row"><span>'+esc(serial(x.date))+'</span><span>'+esc(outLbl[x.outcome]||x.outcome)+'</span></div>').join(''):'<p class="mut">Belum ada rekod.</p>')+'</div>';
+   if(due.length)h+='<button class="alert" data-go="pay"><i>!</i><span><b>Bayaran belum direkod: '+due.map(b=>'Set '+b.no).join(', ')+'</b><br><span class="mut">'+(waiting?'Resit anda sedang disemak.':'Tekan untuk lihat dan hantar resit.')+'</span></span></button>';
+   const c=B[B.length-1];
+   if(c)h+='<div class="card"><div class="head"><h2>'+(c.size>1?'Set '+c.no:'Kelas terkini')+'</h2>'+payPill(c)+'</div><div class="big">'+c.dates.length+'<small> / '+c.size+' kelas hadir</small></div>'+lanes(c)+'</div>';
+   h+='<div class="stats"><div class="card"><b>'+pres+'</b><span class="mut">Kelas dihadiri</span></div><div class="card"><b>'+abs+'</b><span class="mut">Tidak hadir</span></div></div>';
+   const last=att.filter(x=>x.outcome!=='Not_Recorded').slice(-4).reverse();
+   h+='<div class="card"><h2>Kehadiran terkini</h2>'+(last.length?last.map(x=>'<div class="row"><span><span class="tick'+(x.outcome==='Present'?'':' no')+'">'+(x.outcome==='Present'?'✓':'–')+'</span>'+esc(serial(x.date))+'</span><span class="mut">'+esc(outLbl[x.outcome]||x.outcome)+'</span></div>').join(''):'<p class="mut">Belum ada rekod.</p>')+'</div>';
   }
   if(tab==='pay'){
-   h+=B.length?B.slice().reverse().map(b=>'<div class="card'+(b.paid?'':' due')+'"><div class="head"><h2>'+(b.size>1?'Set '+b.no+' · '+b.size+' kelas':'Kelas '+b.no)+'</h2><span class="pill '+(b.paid?'p-confirmed':'p-due')+'">'+(b.paid?'Dibayar':'Belum bayar')+'</span></div><div class="mut">Tarikh bayar: '+(b.paid?esc(dmy(b.paid)):'-')+'</div>'+Array.from({length:b.size},(_,i)=>'<div class="row"><span>Kelas '+(i+1)+'</span><span'+(b.dates[i]?'':' class="mut"')+'>'+(b.dates[i]?esc(serial(b.dates[i])):'Belum berlangsung')+'</span></div>').join('')+'</div>').join(''):'<div class="card"><p class="mut">Belum ada kelas atau bayaran direkod.</p></div>';
-   h+='<div class="card"><h2>Hantar resit</h2><form id="rf"><label>Tarikh bayaran</label><input id="rd" type="date" required><label>Jumlah (RM, pilihan)</label><input id="ra" type="number" step="0.01" min="0" inputmode="decimal"><label>Nota (pilihan)</label><input id="rn" maxlength="200" placeholder="cth. Pakej 4 kelas Disember"><label>Fail resit (gambar atau PDF, maks 5 MB)</label><input id="rfile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><div id="rm" class="msg"></div><button class="btn" style="width:100%">Hantar resit</button></form></div>';
+   h+=B.length?B.slice().reverse().map(b=>'<div class="card'+(b.paid?'':' due')+'"><div class="head"><h2>'+(b.size>1?'Set '+b.no+' · '+b.size+' kelas':'Kelas '+b.no)+'</h2>'+payPill(b)+'</div><div class="mut">'+(b.paid?'Dibayar pada '+esc(dmy(b.paid)):'Tarikh bayaran belum direkod')+'</div>'+lanes(b)+'</div>').join(''):'<div class="card empty"><h2>Belum ada kelas</h2><p class="mut">Set pertama muncul selepas kehadiran direkod.</p></div>';
+   h+='<details class="card" id="rbox"'+(due.length?' open':'')+'><summary><h2>Hantar resit</h2><span class="pill p-now">Muat naik</span></summary><form style="margin-top:14px" id="rf"><label>Tarikh bayaran</label><input id="rd" type="date" required><label>Jumlah (RM, pilihan)</label><input id="ra" type="number" step="0.01" min="0" inputmode="decimal"><label>Nota (pilihan)</label><input id="rn" maxlength="200" placeholder="cth. Pakej 4 kelas Disember"><label>Fail resit (gambar atau PDF, maks 5 MB)</label><input id="rfile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><div id="rm" class="msg"></div><button class="btn" style="width:100%">Hantar resit</button></form></details>';
    const mine=rec.filter(r=>r.student_id===cur);
    h+='<div class="card"><h2>Resit saya</h2>'+(mine.length?mine.map(r=>'<div class="row"><span>'+esc(r.paid_date||'')+(r.amount?' · RM'+esc(r.amount):'')+'<br><span class="mut">'+esc(r.note||'')+(r.status==='rejected'&&r.reject_reason?' · '+esc(r.reject_reason):'')+'</span></span>'+pill(r.status)+'</div>').join(''):'<p class="mut">Belum ada resit dihantar.</p>')+'</div>';
   }
-  if(tab==='prog')h+='<div class="card"><h2>Progress</h2><p class="mut">Tahap kemahiran dan nota jurulatih akan dipaparkan di sini selepas diluluskan oleh jurulatih. Belum aktif.</p></div>';
+  if(tab==='prog')h+='<div class="card empty"><h2>Progress akan datang</h2><p class="mut">Tahap kemahiran dan nota jurulatih akan muncul di sini selepas diluluskan.</p></div>';
   $('#app').innerHTML=h;
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
-  const ks=$('#kid');if(ks)ks.onchange=()=>{cur=ks.value;draw()};
+  document.querySelectorAll('nav button,[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.t||b.dataset.go;window.scrollTo(0,0);draw()});
+  document.querySelectorAll('[data-kid]').forEach(b=>b.onclick=()=>{cur=b.dataset.kid;draw()});
   const rf=$('#rf');if(rf)rf.onsubmit=async e=>{e.preventDefault();const f=$('#rfile').files[0],m=$('#rm');m.className='msg';m.textContent='';
    if(!f){return}if(f.size>5*1048576){m.className='msg err';m.textContent='Fail melebihi 5 MB.';return}
    const btn=rf.querySelector('button');btn.disabled=true;m.textContent='Menghantar…';
