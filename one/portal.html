@@ -49,6 +49,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .msg{min-height:22px;margin:6px 0;font-size:.9rem}.err{color:#ff9a9a}.good{color:#7be0a8}
 .acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1}
 button.person{width:100%;text-align:left;color:var(--tx);font:inherit;cursor:pointer;display:flex;gap:12px;align-items:center;padding:13px 14px;margin-bottom:10px}.av.sm{width:40px;height:40px;font-size:1.05rem}.grow{flex:1;min-width:0}
+.check{display:flex;gap:10px;align-items:center;margin:12px 0}.check input{width:20px;height:20px;margin:0;flex:none}
 </style></head><body>
 <header><img class="logo" src="wg.png" alt="Water Glider Swim Coaching"><b>WGSC ONE</b><span id="who" class="mut"></span><span class="sp"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
 <main id="app"><p class="mut">Memuatkan…</p></main>
@@ -135,14 +136,21 @@ async function parentView(){
 const myToday=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 const toSerial=iso=>Math.round((Date.parse(iso)-Date.UTC(1899,11,30))/864e5);
 const weekday=iso=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'});
+const RESIT_URL='https://script.google.com/macros/s/AKfycbwNEK9Rm3awOC6xvHgwu0IGFF6k6VUPmboISZM44wmAw3riWC170Z7s9eNFKhwKNJEw/exec';
+async function mailResit(body){
+ try{const t=await tok();const r=await fetch(RESIT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:t},body))});return await r.json()}
+ catch(e){return{ok:false,error:'Tiada jawapan dari penghantar emel. Semak senarai resit.'}}
+}
 async function coachView(){
- let tab='today',date=myToday(),sel='',q='',extra=new Set(),S=[],R=[],L=[];
- const load=async()=>{const[c,r,l]=await Promise.all([rpc('coach_payments'),rpc('coach_receipts'),rpc('coach_links')]);S=c.map(x=>Object.assign(x,{B:blocks(x.dates||[],x.package,x.payments)}));R=r;L=l};
+ let tab='today',date=myToday(),sel='',q='',extra=new Set(),S=[],R=[],L=[],F=[],I=[],form=null,note=null;
+ const load=async()=>{const[c,r,l,f]=await Promise.all([rpc('coach_payments'),rpc('coach_receipts'),rpc('coach_links'),rpc('coach_billing')]);F=f.billing;I=f.issued;S=c.map(x=>Object.assign(x,{B:blocks(x.dates||[],x.package,x.payments)}));R=r;L=l};
  const owe=c=>c.B.filter(b=>!b.paid).length;
  const who=c=>[dayMy[c.day]||c.day,c.location].filter(Boolean).join(' · ');
  const owePill=c=>owe(c)?'<span class="pill p-due">'+owe(c)+' belum bayar</span>':'';
  const person=c=>'<button class="card person" data-open="'+esc(c.student_id)+'"><span class="av sm">'+esc(String(c.name||'?').charAt(0))+'</span><span class="grow"><b>'+esc(c.name)+'</b><br><span class="mut">'+esc(who(c))+'</span></span>'+owePill(c)+'</button>';
  const sets=(c,list)=>list.map(b=>'<div class="row" style="display:block"><div>'+(b.size>1?'Set ':'Kelas ')+b.no+' <span class="mut">'+(b.dates.map(serial).join(', ')||'belum berlangsung')+'</span></div><div class="pay"><input type="date" aria-label="Tarikh bayar" value="'+esc(b.paid)+'"><button class="btn ghost" data-pay="'+esc(c.student_id)+'|'+b.no+'">Simpan</button></div></div>').join('');
+ const nextSet=c=>{const b=c.B.find(x=>!x.paid);return b?b.no:c.B.length+1};
+ const bill=id=>F.find(b=>b.student_id===id);
  const views={
   today(){const n=toSerial(date),day=weekday(date);const rec=c=>(c.attendance||[]).find(x=>x.date===n&&x.outcome!=='Not_Recorded');
    const list=S.filter(c=>c.day===day||rec(c)||extra.has(c.student_id)),done=list.filter(rec).length,pres=list.filter(c=>(rec(c)||{}).outcome==='Present').length;
@@ -164,28 +172,58 @@ async function coachView(){
    return '<h1>Bayaran</h1><p class="mut">'+C.length+' pelajar ada set belum direkod. Isi tarikh bayar, tekan Simpan.</p>'+(C.map(c=>'<details class="card" data-s="'+esc(c.student_id)+'"'+(sel===c.student_id?' open':'')+'><summary><b>'+esc(c.name)+'</b>'+owePill(c)+'</summary>'+sets(c,c.B.filter(b=>!b.paid))+'</details>').join('')||'<div class="card empty"><h2>Semua sudah direkod</h2></div>');},
   rec(){const pend=R.filter(r=>r.status==='pending'),rest=R.filter(r=>r.status!=='pending');
    const item=r=>'<div class="card"><div class="head"><b>'+esc(r.student_name||r.student_id)+'</b>'+pill(r.status)+'</div><div class="mut">'+esc(r.parent_email)+'<br>Tarikh bayar: '+esc(dmy(r.paid_date)||'-')+(r.amount?' · RM'+esc(r.amount):'')+(r.note?'<br>'+esc(r.note):'')+(r.reject_reason?'<br>Sebab tolak: '+esc(r.reject_reason):'')+'</div><div class="acts"><button class="btn ghost" data-v="'+esc(r.file_path)+'">Lihat resit</button>'+(r.status==='pending'?'<button class="btn ok" data-ok="'+r.id+'">Sahkan</button><button class="btn bad" data-no="'+r.id+'">Tolak</button>':'')+'</div></div>';
-   return '<h1>Resit</h1><h3>Menunggu semakan ('+pend.length+')</h3>'+(pend.map(item).join('')||'<div class="card empty"><h2>Tiada resit menunggu</h2></div>')+(rest.length?'<h3>Sudah disemak</h3>'+rest.map(item).join(''):'');}
+   const out=r=>'<div class="row"><span><b>'+esc(r.no)+'</b> · RM'+esc(r.amount)+'<br><span class="mut">'+esc(r.items.map(i=>i.name).join(', '))+'<br>'+esc(r.email)+'</span></span>'+(r.sent_at?'<span class="pill p-confirmed">Dihantar</span>':'<button class="btn" data-send="'+esc(r.no)+'">Hantar</button>')+'</div>';
+   return '<h1>Resit</h1><h3>Menunggu semakan ('+pend.length+')</h3>'+(pend.map(item).join('')||'<div class="card empty"><h2>Tiada resit menunggu</h2></div>')+(rest.length?'<h3>Sudah disemak</h3>'+rest.map(item).join(''):'')+'<h3>Resit rasmi ke parent</h3><div class="card">'+(I.map(out).join('')||'<p class="mut">Belum ada resit dikeluarkan.</p>')+'<button class="btn ghost" data-test style="width:100%;margin-top:12px">Hantar contoh ke emel WGSC</button></div>';}
  };
  const act=async(el,fn)=>{el.disabled=true;try{await fn();await load();draw()}catch(x){alert(x.message);el.disabled=false}};
  const on=(s,f)=>document.querySelectorAll(s).forEach(el=>el.onclick=()=>f(el));
  const bindOpen=()=>on('[data-open]',el=>{sel=el.dataset.open;window.scrollTo(0,0);draw()});
  const draw=()=>{const n=R.filter(r=>r.status==='pending').length;
-  $('#app').innerHTML=views[tab]()+'<nav class="tabs">'+[['today','Hari ini'],['stu','Pelajar'],['due','Bayaran'],['rec','Resit']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='rec'&&n?' ('+n+')':'')+'</button>').join('')+'</nav>';
-  on('nav button',b=>{tab=b.dataset.t;sel='';q='';window.scrollTo(0,0);draw();load().then(()=>{if(!document.activeElement||!/INPUT|SELECT/.test(document.activeElement.tagName))draw()}).catch(()=>{})});
+  $('#app').innerHTML=(note?'<div class="card" role="status"><p class="'+(note.ok?'msg good':'msg err')+'">'+esc(note.text)+'</p></div>':'')+(form?sheet():views[tab]())+'<nav class="tabs">'+[['today','Hari ini'],['stu','Pelajar'],['due','Bayaran'],['rec','Resit']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='rec'&&n?' ('+n+')':'')+'</button>').join('')+'</nav>';
+  on('nav button',b=>{form=null;note=null;tab=b.dataset.t;sel='';q='';window.scrollTo(0,0);draw();load().then(()=>{if(!document.activeElement||!/INPUT|SELECT/.test(document.activeElement.tagName))draw()}).catch(()=>{})});
   const d=$('#day');if(d)d.onchange=()=>{date=d.value&&d.value<=myToday()?d.value:myToday();extra=new Set();draw()};
   const ad=$('#add');if(ad)ad.onchange=()=>{if(ad.value){extra.add(ad.value);draw()}};
   on('[data-att]',b=>{const[s,v]=b.dataset.att.split('|');act(b,()=>{extra.add(s);return rpc('coach_set_attendance',{p_student:s,p_date:date,p_outcome:b.getAttribute('aria-pressed')==='true'?null:v})})});
   const qi=$('#q');if(qi){const filter=()=>{q=qi.value;const k=q.trim().toLowerCase();$('#list').innerHTML=S.filter(c=>c.name.toLowerCase().includes(k)).map(person).join('')||'<p class="mut">Tiada nama sepadan.</p>';bindOpen()};qi.oninput=filter;filter()}
   bindOpen();on('[data-back]',()=>{sel='';draw()});
-  on('[data-pay]',b=>{const[s,no]=b.dataset.pay.split('|');sel=s;act(b,()=>rpc('coach_set_payment',{p_student:s,p_block:+no,p_date:b.previousElementSibling.value||null}))});
+  on('[data-pay]',b=>{const[s,no]=b.dataset.pay.split('|');sel=s;const date=b.previousElementSibling.value,c=S.find(x=>x.student_id===s),old=c.B.find(x=>x.no===+no);
+   if(!date||(old&&old.paid))return act(b,()=>rpc('coach_set_payment',{p_student:s,p_block:+no,p_date:date||null}));
+   open({s,no:+no,date,amount:'',rid:null,send:(Date.now()-Date.parse(date))<8*864e5})});
+  on('[data-send]',b=>act(b,async()=>{await send(b.dataset.send)}));
+  on('[data-test]',async b=>{b.disabled=true;const r=await mailResit({test:true});note=r.ok?{ok:true,text:'Contoh resit dihantar ke '+r.to}:{ok:false,text:r.error};window.scrollTo(0,0);draw()});
+  on('[data-cancel]',()=>{form=null;draw()});
+  const pf=$('#pf');if(pf)pf.onsubmit=e=>{e.preventDefault();submit(pf)};
   const lf=$('#lf2');if(lf)lf.onsubmit=e=>{e.preventDefault();act(lf.querySelector('button'),()=>rpc('coach_set_link',{p_email:$('#le').value,p_student:sel,p_on:true}))};
   on('[data-rm]',b=>{if(confirm('Buang pautan emel ini?'))act(b,()=>rpc('coach_set_link',{p_email:b.dataset.rm,p_student:sel,p_on:false}))});
   on('[data-v]',async b=>{const t=await tok();const r=await sbFetch('/storage/v1/object/sign/receipts/'+b.dataset.v.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({expiresIn:300})});if(r.ok&&r.j.signedURL)window.open(SB_URL+'/storage/v1'+r.j.signedURL,'_blank');else alert('Tak dapat buka fail.')});
-  on('[data-ok]',b=>act(b,async()=>{const r=R.find(x=>String(x.id)===b.dataset.ok);await rpc('review_receipt',{p_id:b.dataset.ok,p_status:'confirmed',p_reason:null});
-   const c=r&&S.find(x=>x.student_id===r.student_id);
-   if(c&&r.paid_date){const f=c.B.find(x=>!x.paid),no=f?f.no:c.B.length+1;if(confirm('Rekod bayaran '+dmy(r.paid_date)+' untuk '+c.name+', Set '+no+'?'))await rpc('coach_set_payment',{p_student:r.student_id,p_block:no,p_date:r.paid_date})}}));
+  on('[data-ok]',b=>{const r=R.find(x=>String(x.id)===b.dataset.ok),c=r&&S.find(x=>x.student_id===r.student_id);
+   if(!c)return alert('Pelajar tidak dijumpai.');
+   open({s:r.student_id,no:nextSet(c),date:r.paid_date||myToday(),amount:r.amount||'',rid:r.id,send:true})});
   on('[data-no]',b=>{const why=prompt('Sebab tolak (parent akan nampak):');if(why!==null)act(b,()=>rpc('review_receipt',{p_id:b.dataset.no,p_status:'rejected',p_reason:why}))});
  };
+ function open(f){form=f;note=null;window.scrollTo(0,0);draw()}
+ function sheet(){const c=S.find(x=>x.student_id===form.s),b=bill(form.s);
+  const sib=b?S.filter(x=>x.student_id!==form.s&&(bill(x.student_id)||{}).email===b.email):[];
+  return '<h1>Rekod bayaran</h1><form class="card" id="pf"><b>'+esc(c.name)+'</b><div class="mut">Set '+form.no+'</div>'+
+   sib.map(x=>'<label class="check"><input type="checkbox" name="sib" value="'+esc(x.student_id)+'" checked> Termasuk '+esc(x.name)+' (Set '+nextSet(x)+')</label>').join('')+
+   '<label for="pd">Tarikh bayar</label><input id="pd" type="date" required max="'+myToday()+'" value="'+esc(form.date)+'">'+
+   (b?'<label for="pa">Jumlah diterima (RM)</label><input id="pa" type="number" step="0.01" min="0.01" required inputmode="decimal" value="'+esc(form.amount||b.fee)+'">'+
+     '<label class="check"><input type="checkbox" id="ps"'+(form.send?' checked':'')+'> Hantar resit ke '+esc(b.email)+'</label>'
+    :'<p class="mut">Tiada emel pembayar untuk pelajar ini, jadi bayaran direkod tanpa resit.</p>')+
+   '<button class="btn" style="width:100%">Sahkan bayaran</button><button type="button" class="btn ghost" data-cancel style="width:100%;margin-top:8px">Batal</button></form>';}
+ async function send(no){const r=await mailResit({no});note=r.ok?{ok:true,text:'Resit '+no+' dihantar ke '+r.to}:{ok:false,text:'Resit '+no+' belum dihantar: '+r.error}}
+ async function submit(pf){const btn=pf.querySelector('button'),f=form,b=bill(f.s);btn.disabled=true;btn.textContent='Sedang proses…';
+  try{
+   const date=$('#pd').value,items=[{student_id:f.s,block_no:f.no}].concat([...pf.querySelectorAll('[name=sib]:checked')].map(i=>({student_id:i.value,block_no:nextSet(S.find(x=>x.student_id===i.value))})));
+   let no=null;
+   if(b&&$('#ps').checked)no=await rpc('coach_issue_receipt',{p_items:items,p_date:date,p_amount:+$('#pa').value,p_email:b.email,p_payer:b.payer_name});
+   else for(const i of items)await rpc('coach_set_payment',{p_student:i.student_id,p_block:i.block_no,p_date:date});
+   if(f.rid)await rpc('review_receipt',{p_id:f.rid,p_status:'confirmed',p_reason:null});
+   form=null;
+   if(no)await send(no);else note={ok:true,text:'Bayaran direkod tanpa resit emel.'};
+   await load();draw();window.scrollTo(0,0);
+  }catch(x){alert(x.message);btn.disabled=false;btn.textContent='Sahkan bayaran'}
+ }
  await load();draw();
 }
 
