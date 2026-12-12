@@ -57,6 +57,13 @@ button.person{width:100%;text-align:left;color:var(--tx);font:inherit;cursor:poi
 .ev{position:absolute;left:2px;right:2px;border:0;border-radius:6px;background:#0e7490;color:#fff;font:inherit;font-size:10px;line-height:1.2;padding:3px 4px;text-align:left;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}.ev b{font-weight:600;overflow:hidden;flex:1;white-space:nowrap;text-overflow:ellipsis;flex:none}.ev em{font-style:normal;font-size:9px;opacity:.85;flex:1}.ev span{opacity:.75;font-size:9px}.ev.off{background:transparent;border:1px dashed rgba(255,255,255,.3);color:rgba(255,255,255,.5);text-decoration:line-through}
 .now{position:absolute;left:0;right:0;margin:0;border:0;border-top:2px solid #fb7185}.evd .btn{width:auto;margin:0;padding:4px 10px}
 .chip{font:inherit;font-size:13px;color:inherit;background:rgba(255,255,255,.08);border:0;border-radius:99px;padding:6px 11px;margin:6px 6px 0 0}.chip.yes{color:#4ade80}.chip.no{color:#fb7185}
+.flag h2{margin-bottom:6px}.fl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(255,255,255,.08);color:inherit;font:inherit;padding:11px 0;cursor:pointer}.fl span{flex:1}.fl i{width:9px;height:9px;border-radius:50%;flex:none}.fl.r i{background:#ff6b6b}.fl.a i{background:#f5b942}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0}.tile{background:rgba(255,255,255,.05);border-radius:12px;padding:12px;display:flex;flex-direction:column}.tile b{font-size:26px;line-height:1.1}.tile span{font-size:13px}.tile small{opacity:.6;font-size:11px;margin-top:2px}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:12px;padding:4px;margin:14px 0 10px}.seg button{flex:1;border:0;background:none;color:inherit;font:inherit;padding:8px;border-radius:9px;cursor:pointer}.seg .on{background:#22d3ee;color:#06202a;font-weight:700}
+.tl .ti{display:grid;grid-template-columns:80px 1fr;gap:2px 10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}.tl .ti small{grid-column:2;opacity:.6}.tl .off{opacity:.45;text-decoration:line-through}
+.bars{display:flex;gap:8px;height:120px;align-items:flex-end;margin:10px 0}.bars>div{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.bars i{width:70%;background:rgba(255,255,255,.1);border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}.bars u{display:block;width:100%;background:#22d3ee}.bars small{font-size:10px;opacity:.6;margin-top:4px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 6px}.dot.c{background:#22d3ee}.dot.g{background:rgba(255,255,255,.2)}
+.pg{display:grid;grid-template-columns:90px 1fr 70px;align-items:center;gap:8px;width:100%;background:none;border:0;color:inherit;font:inherit;padding:6px 0;cursor:pointer;text-align:left}.pg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg i{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}.pg u{display:block;height:100%;background:#22d3ee}.pg u.hi{background:#f5b942}.pg small{font-size:11px;opacity:.7;text-align:right}
 </style></head><body>
 <header><img class="logo" src="wg.png" alt="Water Glider Swim Coaching"><b>WGSC ONE</b><span id="who" class="mut"></span><span class="sp"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
 <main id="app"><p class="mut">Memuatkan…</p></main>
@@ -83,7 +90,7 @@ let ME='',ISCOACH=false;
 const dayMy={Monday:'Isnin',Tuesday:'Selasa',Wednesday:'Rabu',Thursday:'Khamis',Friday:'Jumaat',Saturday:'Sabtu',Sunday:'Ahad'};
 const short=n=>serial(n).slice(0,5);
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-const ICON={today:svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>'),stu:svg('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 010 6M18 15c2 1 3 3 3 5"/>'),cal:svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2"/>'),due:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),rec:svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'),home:svg('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),pay:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),prog:svg('<path d="M5 20v-6M12 20V5M19 20v-10"/>')};
+const ICON={dash:svg('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),today:svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>'),stu:svg('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 010 6M18 15c2 1 3 3 3 5"/>'),cal:svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2"/>'),due:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),rec:svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'),home:svg('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),pay:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),prog:svg('<path d="M5 20v-6M12 20V5M19 20v-10"/>')};
 const lanes=b=>'<div class="lanes" style="grid-template-columns:repeat('+Math.min(b.size,4)+',1fr)">'+Array.from({length:b.size},(_,i)=>'<div class="'+(b.dates[i]?'done':'')+'"><i></i>'+(b.dates[i]?short(b.dates[i]):'Kelas '+(i+1))+'</div>').join('')+'</div>';
 const payPill=b=>'<span class="pill '+(b.paid?'p-confirmed':'p-due')+'">'+(b.paid?'Dibayar':'Belum bayar')+'</span>';
 const dmy=d=>String(d||'').split('-').reverse().join('/');
@@ -108,7 +115,7 @@ async function parentView(){
   let h='';
   if(kids.length>1)h+='<div class="kids">'+kids.map(x=>'<button data-kid="'+esc(x.student_id)+'" class="'+(x.student_id===cur?'on':'')+'">'+esc(x.name)+'</button>').join('')+'</div>';
   h+='<div class="hero"><div class="av">'+esc(String(k.name||'?').charAt(0))+'</div><div><h1>'+esc(k.name)+'</h1><div class="mut">'+esc(dayMy[k.day]||k.day||'')+' · '+esc(k.location||'')+'</div></div></div>';
-  h+='<nav class="tabs">'+[['home','Utama'],['pay','Bayaran'],['prog','Progress']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+'</button>').join('')+'</nav>';
+  h+='<nav class="tabs">'+[['home','Utama'],['pay','Bayaran'],['prog','Progress']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+(ICON[t]||ICON.home)+l+'</button>').join('')+'</nav>';
   if(tab==='home'){
    if(due.length)h+='<button class="alert" data-go="pay"><i>!</i><span><b>Bayaran belum direkod: '+due.map(b=>'Set '+b.no).join(', ')+'</b><br><span class="mut">'+(waiting?'Resit anda sedang disemak.':'Tekan untuk lihat dan hantar resit.')+'</span></span></button>';
    const c=B[B.length-1];
@@ -149,7 +156,7 @@ async function mailResit(body){
  catch(e){return{ok:false,error:'Tiada jawapan dari penghantar emel. Semak senarai resit.'}}
 }
 async function coachView(){
- let tab='today',date=myToday(),sel='',q='',extra=new Set(),S=[],R=[],L=[],F=[],I=[],form=null,note=null,W=null,week=0,calSel='';
+ let tab='dash',per='w',date=myToday(),sel='',q='',extra=new Set(),S=[],R=[],L=[],F=[],I=[],form=null,note=null,W=null,week=0,calSel='';
  const load=async()=>{const[c,r,l,f]=await Promise.all([rpc('coach_payments'),rpc('coach_receipts'),rpc('coach_links'),rpc('coach_billing')]);F=f.billing;I=f.issued;if(!W)W=(await rpc('get_state')).data||{};S=c.map(x=>Object.assign(x,{B:blocks(x.dates||[],x.package,x.payments)}));R=r;L=l};
  const owe=c=>c.B.filter(b=>!b.paid).length;
  const who=c=>[dayMy[c.day]||c.day,c.location].filter(Boolean).join(' · ');
@@ -169,7 +176,51 @@ async function coachView(){
   S.forEach(c=>{const a=(c.attendance||[]).find(a=>a.date===n&&a.outcome!=='Not_Recorded');if(!a)return;const p=(W.Students||[]).find(p=>p.Student_ID===c.student_id)||{};const e=E.get(c.student_id)||{id:c.student_id,t:+p.Default_Start,loc:c.location};e.off=false;e.out=a.outcome;E.set(c.student_id,e)});
   const G=new Map();[...E.values()].forEach(e=>{const k=e.t+'|'+(e.loc||'')+'|'+!!e.off;if(!G.has(k))G.set(k,{t:e.t,loc:e.loc,off:e.off,list:[]});G.get(k).list.push(Object.assign(e,{c:S.find(c=>c.student_id===e.id)}))});
   return [...G.values()].sort((a,b)=>a.t-b.t)}
+ const DASH=()=>{const T=myToday(),tn=toSerial(T),A=(iso)=>toSerial(iso);
+   const monOf=iso=>addDays(iso,-((new Date(iso+'T00:00:00Z').getUTCDay()+6)%7));
+   const range=p=>p==='d'?[T,T]:p==='w'?[monOf(T),addDays(monOf(T),6)]:[T.slice(0,8)+'01',addDays(T.slice(0,8)+'01',new Date(Date.UTC(+T.slice(0,4),+T.slice(5,7),0)).getUTCDate()-1)];
+   const att=[];S.forEach(c=>(c.attendance||[]).forEach(a=>{if(a.outcome&&a.outcome!=='Not_Recorded')att.push({id:c.student_id,d:+a.date,o:a.outcome})}));
+   const stat=([a,b])=>{let k=0,st=0,off=0,exp=0,un=[];for(let d=a;d<=b;d=addDays(d,1)){dayClasses(d).forEach(g=>{if(g.off){off++;return}k++;st+=g.list.length;if(d<=T){exp+=g.list.length;if(d<T)g.list.forEach(e=>{if(!e.out)un.push({d,e})})}})}
+    const na=A(a),nb=A(b),pr=att.filter(x=>x.d>=na&&x.d<=nb&&x.o==='Present').length;
+    const paid=[];S.forEach(c=>c.B.forEach(x=>{if(x.paid&&x.paid>=a&&x.paid<=b)paid.push(c)}));
+    const rm=I.filter(r=>{const d=String(r.paid_date||r.created_at||'').slice(0,10);return d>=a&&d<=b}).reduce((t,r)=>t+(+r.amount||0),0);
+    return{k,st,off,exp,pr,un,paid,rm}};
+   const P=stat(range(per)),R0=range(per);
+   const owed=S.filter(c=>c.B.some(b=>!b.paid&&b.dates.length)),pend=R.filter(r=>r.status==='pending'),unsent=I.filter(r=>!r.sent_at);
+   const lastP=c=>Math.max(0,...(c.attendance||[]).filter(a=>a.outcome==='Present').map(a=>+a.date));
+   const away=S.filter(c=>c.day&&lastP(c)&&tn-lastP(c)>21);
+   const W2=stat([monOf(T),addDays(T,-1)<monOf(T)?monOf(T):addDays(T,-1)]);
+   const cur=c=>c.B.length?c.B[c.B.length-1]:null;
+   const ending=S.filter(c=>{const b=cur(c);return b&&b.paid&&b.size>1&&b.dates.length>=b.size-1});
+   const flags=[];
+   if(pend.length)flags.push(['r',pend.length+' resit parent tunggu kau sahkan','rec']);
+   if(unsent.length)flags.push(['r',unsent.length+' resit rasmi belum sampai ke parent','rec']);
+   if(owed.length)flags.push(['r',owed.length+' pelajar dah masuk kelas tapi bayaran belum direkod','due']);
+   if(W2.un.length&&monOf(T)<T)flags.push(['a',W2.un.length+' kehadiran minggu ni belum ditanda','today']);
+   if(ending.length)flags.push(['a',ending.length+' pelajar hampir habis pakej, ingatkan bayar set baru','prog']);
+   if(away.length)flags.push(['a',away.length+' pelajar tak hadir lebih 3 minggu','away']);
+   const pct=(a,b)=>b?Math.round(a/b*100):0,rate=pct(Math.min(P.pr,P.exp),P.exp);
+   const lbl={d:'Hari ini',w:'Minggu ini',m:'Bulan ini'}[per];
+   const tile=(n,t,sub)=>'<div class="tile"><b>'+n+'</b><span>'+t+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</div>';
+   const wk=Array.from({length:6},(_,i)=>{const m=addDays(monOf(T),-7*(5-i)),e=addDays(m,6)>T?T:addDays(m,6),x=stat([m,e]);return{m,p:x.pr,e:x.exp}});
+   const mx=Math.max(1,...wk.map(w=>w.e));
+   const tg=g=>'<div class="tl">'+g.map(x=>'<div class="ti'+(x.off?' off':'')+'"><b>'+hm(x.t)+'</b><span>'+esc(x.list.map(e=>e.c?e.c.name:e.id).join(', '))+'</span><small>'+esc(x.loc||'')+(x.off?' · Batal':'')+'</small></div>').join('')+'</div>';
+   const today=dayClasses(T);
+   const prog=S.map(c=>({c,b:cur(c)})).filter(x=>x.b&&x.b.size>1).sort((x,y)=>y.b.dates.length/y.b.size-x.b.dates.length/x.b.size);
+   return '<h1>Utama</h1><div class="mut">'+esc(dayMy[weekday(T)])+', '+esc(dmy(T))+'</div>'+
+    '<div class="card flag"><h2>'+(flags.length?'⚠ Perlu perhatian ('+flags.length+')':'✓ Semua beres')+'</h2>'+(flags.map(f=>'<button class="fl '+f[0]+'" data-go="'+f[2]+'"><i></i><span>'+esc(f[1])+'</span>›</button>').join('')||'<p class="mut">Tiada apa yang perlu dibuat sekarang.</p>')+'</div>'+
+    '<div class="card"><div class="head"><h2>Hari ini</h2><button class="btn ghost" data-go="today">Tanda kehadiran ›</button></div>'+(today.length?tg(today):'<p class="mut">Tiada kelas hari ini.</p>')+'</div>'+
+    '<div class="seg">'+[['d','Hari'],['w','Minggu'],['m','Bulan']].map(([k,l])=>'<button data-per="'+k+'" class="'+(per===k?'on':'')+'">'+l+'</button>').join('')+'</div>'+
+    '<div class="card"><h2>'+lbl+' <span class="mut">'+esc(dmy(R0[0]).slice(0,5))+(R0[0]!==R0[1]?' – '+esc(dmy(R0[1]).slice(0,5)):'')+'</span></h2><div class="tiles">'+
+     tile(P.k,'kelas',P.off?P.off+' batal':'')+tile(P.st,'tempat pelajar','')+tile(P.exp?rate+'%':'–','hadir',P.pr+' daripada '+P.exp+' setakat ini')+tile(P.paid.length,'set dibayar',P.rm?'RM'+P.rm.toFixed(0)+' resit':'')+'</div>'+
+     '<p class="mut">Maksudnya: '+lbl.toLowerCase()+' ada '+P.k+' kelas. '+(P.exp?rate+'% pelajar yang dijadual dah hadir.':'Belum ada kelas yang berlangsung.')+'</p></div>'+
+    '<div class="card"><h2>Kehadiran 6 minggu</h2><div class="bars">'+wk.map(w=>'<div><i style="height:'+Math.round(w.e/mx*100)+'%"><u style="height:'+pct(Math.min(w.p,w.e),w.e)+'%"></u></i><small>'+esc(dmy(w.m).slice(0,5))+'</small></div>').join('')+'</div><p class="mut"><span class="dot c"></span>hadir <span class="dot g"></span>dijadual. Bar biru makin penuh, makin ramai yang datang.</p></div>'+
+    '<div class="card"><div class="head"><h2>Bayaran</h2><button class="btn ghost" data-go="due">Lihat ›</button></div><div class="tiles">'+tile(owed.length,'belum bayar','dah guna kelas')+tile(ending.length,'hampir habis','pakej')+tile(pend.length,'resit tunggu','semakan')+'</div>'+
+     (owed.slice(0,5).map(c=>'<button class="card person" data-open="'+esc(c.student_id)+'"><span class="grow"><b>'+esc(c.name)+'</b></span>'+owePill(c)+'</button>').join(''))+'</div>'+
+    '<div class="card" id="prog"><h2>Progress pakej</h2><p class="mut">Berapa kelas dah guna dalam set semasa. Penuh = masa bayar set baru.</p>'+prog.map(({c,b})=>'<button class="pg" data-open="'+esc(c.student_id)+'"><span>'+esc(c.name)+'</span><i><u style="width:'+pct(b.dates.length,b.size)+'%" class="'+(b.dates.length>=b.size-1?'hi':'')+'"></u></i><small>'+b.dates.length+'/'+b.size+(b.paid?'':' · belum bayar')+'</small></button>').join('')+'<p class="mut">Progress kemahiran belum ada sebab Sheet tak rekod skill lagi.</p></div>'+
+    (away.length?'<div class="card" id="away"><h2>Lama tak datang</h2>'+away.map(c=>'<button class="card person" data-open="'+esc(c.student_id)+'"><span class="grow"><b>'+esc(c.name)+'</b><br><span class="mut">Kali terakhir '+esc(serial(lastP(c)))+'</span></span></button>').join('')+'</div>':'');};
  const views={
+  dash:DASH,
   cal(){const T=myToday(),mon=addDays(T,-((new Date(T+'T00:00:00Z').getUTCDay()+6)%7)+week*7),days=Array.from({length:7},(_,i)=>addDays(mon,i)),D=days.map(dayClasses);
    const H0=8,H1=22,PX=48,nowH=(Date.now()/36e5+8)%24;
    const live=D.map(g=>g.filter(x=>!x.off)),total=live.reduce((a,g)=>a+g.length,0);
@@ -209,12 +260,14 @@ async function coachView(){
  const on=(s,f)=>document.querySelectorAll(s).forEach(el=>el.onclick=()=>f(el));
  const bindOpen=()=>on('[data-open]',el=>{sel=el.dataset.open;window.scrollTo(0,0);draw()});
  const draw=()=>{const n=R.filter(r=>r.status==='pending').length;
-  $('#app').innerHTML=(note?'<div class="card" role="status"><p class="'+(note.ok?'msg good':'msg err')+'">'+esc(note.text)+'</p></div>':'')+(form?sheet():views[tab]())+'<nav class="tabs">'+[['today','Hari ini'],['cal','Kalendar'],['stu','Pelajar'],['due','Bayaran'],['rec','Resit']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='rec'&&n?' ('+n+')':'')+'</button>').join('')+'</nav>';
+  $('#app').innerHTML=(note?'<div class="card" role="status"><p class="'+(note.ok?'msg good':'msg err')+'">'+esc(note.text)+'</p></div>':'')+(form?sheet():views[tab]())+'<nav class="tabs">'+[['dash','Utama'],['cal','Kalendar'],['stu','Pelajar'],['due','Bayaran'],['rec','Resit']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='rec'&&n?' ('+n+')':'')+'</button>').join('')+'</nav>';
   on('nav button',b=>{form=null;note=null;tab=b.dataset.t;sel='';q='';window.scrollTo(0,0);draw();load().then(()=>{if(!document.activeElement||!/INPUT|SELECT/.test(document.activeElement.tagName))draw()}).catch(()=>{})});
   const d=$('#day');if(d)d.onchange=()=>{date=d.value&&d.value<=myToday()?d.value:myToday();extra=new Set();draw()};
   const ad=$('#add');if(ad)ad.onchange=()=>{if(ad.value){extra.add(ad.value);draw()}};
   on('[data-att]',b=>{const[s,v]=b.dataset.att.split('|');act(b,()=>{extra.add(s);return rpc('coach_set_attendance',{p_student:s,p_date:date,p_outcome:b.getAttribute('aria-pressed')==='true'?null:v})})});
   const qi=$('#q');if(qi){const filter=()=>{q=qi.value;const k=q.trim().toLowerCase();$('#list').innerHTML=S.filter(c=>c.name.toLowerCase().includes(k)).map(person).join('')||'<p class="mut">Tiada nama sepadan.</p>';bindOpen()};qi.oninput=filter;filter()}
+  on('[data-per]',b=>{per=b.dataset.per;draw()});
+  on('[data-go]',b=>{const g=b.dataset.go;if(g==='prog'||g==='away'){const e=document.getElementById(g);if(e)e.scrollIntoView({behavior:'smooth'});return}tab=g;sel='';if(g==='today')date=myToday();window.scrollTo(0,0);draw()});
   on('[data-wk]',b=>{week=+b.dataset.wk?week+ +b.dataset.wk:0;calSel='';draw()});
   on('[data-ev]',b=>{calSel=b.dataset.ev;draw();if(calSel)window.scrollTo(0,0)});
   on('[data-st]',b=>{tab='stu';sel=b.dataset.st;window.scrollTo(0,0);draw()});
