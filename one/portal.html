@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WGSC ONE · Portal</title>
+<link rel="icon" href="wg-icon.png"><link rel="apple-touch-icon" href="wg-icon.png">
 <meta name="theme-color" content="#071426">
 <style>
 :root{--bg:#071426;--card:#0f2039;--card2:#142a49;--line:#22395c;--tx:#eef6ff;--mut:#93abcb;--acc:#19d3f3;--ink:#04202b;--ok:#34d399;--bad:#ff7a7a;--warn:#f5b942}
 *{box-sizing:border-box}body{margin:0;background:var(--bg) radial-gradient(120% 420px at 50% -80px,#11406a 0,transparent 70%) no-repeat;color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
 header{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto;padding:16px 16px 6px}
-header svg{flex:none}header b{font-size:1.05rem;letter-spacing:.06em}header .sp{flex:1}
+.logo{flex:none;width:48px;height:48px;border-radius:50%;background:#fff;object-fit:contain;padding:3px}.logo.big-logo{display:block;width:150px;height:150px;padding:10px;margin:0 auto 16px}header b{font-size:1.05rem;letter-spacing:.06em}header .sp{flex:1}
 header a,header button{color:var(--mut);background:none;border:0;font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;padding:6px}
 #who{display:none}
 main{max-width:640px;margin:0 auto;padding:10px 16px 110px}
@@ -48,7 +49,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .msg{min-height:22px;margin:6px 0;font-size:.9rem}.err{color:#ff9a9a}.good{color:#7be0a8}
 .acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1}
 </style></head><body>
-<header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#19d3f3"/><path d="M6 14c3.3-3.5 6.700-3.500 10 0s6.700 3.500 10 0M6 21c3.300-3.500 6.700-3.500 10 0s6.700 3.500 10 0" fill="none" stroke="#04202b" stroke-width="2.600" stroke-linecap="round"/></svg><b>WGSC ONE</b><span id="who" class="mut"></span><span class="sp"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
+<header><img class="logo" src="wg.png" alt="Water Glider Swim Coaching"><b>WGSC ONE</b><span id="who" class="mut"></span><span class="sp"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
 <main id="app"><p class="mut">Memuatkan…</p></main>
 <script>
 const SB_URL='https://vfbkccotbamvhumpovuc.supabase.co',SB_KEY='sb_publishable_ajVmWhG_7gG96qZbj2tMag_D2EGS9GM',SESS_K='wgsc1_sess';
@@ -61,7 +62,7 @@ async function sbFetch(path,opt){const r=await fetch(SB_URL+path,Object.assign({
 async function tok(){const s=sbSess();if(!s)return null;if(s.expires_at-60>Date.now()/1000)return s.access_token;const r=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})});if(r.ok&&r.j&&r.j.access_token){sbSave(r.j);return r.j.access_token}localStorage.removeItem(SESS_K);return null}
 function emailOf(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email.toLowerCase()}catch(e){return''}}
 async function rpc(fn,args){const t=await tok();if(!t)throw new Error('Sesi tamat. Log masuk semula.');const r=await sbFetch('/rest/v1/rpc/'+fn,{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify(args||{})});if(!r.ok)throw new Error((r.j&&r.j.message)||'Gagal. Cuba lagi.');return r.j}
-function login(msg){return new Promise(res=>{const a=$('#app');a.innerHTML='<div class="card" style="margin-top:24px"><h1>Selamat datang</h1><p class="mut">Water Glider Swim Club. Guna emel yang didaftarkan dengan WGSC.</p><form id="lf"><label>Emel</label><input id="em" type="email" autocomplete="email" required><label>Kata laluan</label><input id="pw" type="password" autocomplete="current-password"><div id="lm" class="msg err"></div><button class="btn" style="width:100%">Masuk</button></form><p class="mut" style="margin-top:12px">Belum ada kata laluan? Tekan "Hantar pautan emel" selepas isi emel.</p><button id="ml" class="btn ghost" style="width:100%">Hantar pautan emel</button></div>';
+function login(msg){return new Promise(res=>{const a=$('#app');a.innerHTML='<div class="card" style="margin-top:12px"><img class="logo big-logo" src="wg.png" alt="Water Glider Swim Coaching"><h1>Selamat datang</h1><p class="mut">Water Glider Swim Coaching. Guna emel yang didaftarkan dengan WGSC.</p><form id="lf"><label>Emel</label><input id="em" type="email" autocomplete="email" required><label>Kata laluan</label><input id="pw" type="password" autocomplete="current-password"><div id="lm" class="msg err"></div><button class="btn" style="width:100%">Masuk</button></form><p class="mut" style="margin-top:12px">Belum ada kata laluan? Tekan "Hantar pautan emel" selepas isi emel.</p><button id="ml" class="btn ghost" style="width:100%">Hantar pautan emel</button></div>';
 $('#lm').textContent=msg||'';
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lm').textContent='';const r=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('#em').value.trim(),password:$('#pw').value})});if(!r.ok||!r.j.access_token){$('#lm').textContent='Emel atau kata laluan salah.';return}sbSave(r.j);res()};
 $('#ml').onclick=async()=>{const em=$('#em').value.trim();if(!em){$('#lm').textContent='Isi emel dahulu.';return}const r=await sbFetch('/auth/v1/otp',{method:'POST',body:JSON.stringify({email:em,create_user:true})});$('#lm').className='msg '+(r.ok?'good':'err');$('#lm').textContent=r.ok?'Pautan dihantar. Buka pautan dalam emel pada peranti ini.':'Gagal hantar emel (had emel). Cuba kata laluan.'}})}
