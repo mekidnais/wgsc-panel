@@ -48,6 +48,7 @@ label{font-size:.85rem;color:var(--mut)}
 button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .msg{min-height:22px;margin:6px 0;font-size:.9rem}.err{color:#ff9a9a}.good{color:#7be0a8}
 .acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1}
+button.person{width:100%;text-align:left;color:var(--tx);font:inherit;cursor:pointer;display:flex;gap:12px;align-items:center;padding:13px 14px;margin-bottom:10px}.av.sm{width:40px;height:40px;font-size:1.05rem}.grow{flex:1;min-width:0}
 </style></head><body>
 <header><img class="logo" src="wg.png" alt="Water Glider Swim Coaching"><b>WGSC ONE</b><span id="who" class="mut"></span><span class="sp"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
 <main id="app"><p class="mut">Memuatkan…</p></main>
@@ -74,7 +75,7 @@ let ME='',ISCOACH=false;
 const dayMy={Monday:'Isnin',Tuesday:'Selasa',Wednesday:'Rabu',Thursday:'Khamis',Friday:'Jumaat',Saturday:'Sabtu',Sunday:'Ahad'};
 const short=n=>serial(n).slice(0,5);
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-const ICON={home:svg('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),pay:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),prog:svg('<path d="M5 20v-6M12 20V5M19 20v-10"/>')};
+const ICON={today:svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>'),stu:svg('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 010 6M18 15c2 1 3 3 3 5"/>'),due:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),rec:svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'),home:svg('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),pay:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),prog:svg('<path d="M5 20v-6M12 20V5M19 20v-10"/>')};
 const lanes=b=>'<div class="lanes" style="grid-template-columns:repeat('+Math.min(b.size,4)+',1fr)">'+Array.from({length:b.size},(_,i)=>'<div class="'+(b.dates[i]?'done':'')+'"><i></i>'+(b.dates[i]?short(b.dates[i]):'Kelas '+(i+1))+'</div>').join('')+'</div>';
 const payPill=b=>'<span class="pill '+(b.paid?'p-confirmed':'p-due')+'">'+(b.paid?'Dibayar':'Belum bayar')+'</span>';
 const dmy=d=>String(d||'').split('-').reverse().join('/');
@@ -131,37 +132,68 @@ async function parentView(){
 }
 
 // ---------- COACH ----------
+const myToday=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
+const toSerial=iso=>Math.round((Date.parse(iso)-Date.UTC(1899,11,30))/864e5);
+const weekday=iso=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'});
 async function coachView(){
- let tab='rec',open='';const state=await rpc('get_state');const stu=state.data.Students||[];
- const render=async()=>{
-  let h='<nav><button data-t="rec" class="'+(tab==='rec'?'on':'')+'">Resit</button><button data-t="due" class="'+(tab==='due'?'on':'')+'">Bayaran</button><button data-t="lnk" class="'+(tab==='lnk'?'on':'')+'">Pautan parent</button></nav>';
-  if(tab==='rec'){const R=await rpc('coach_receipts');const pend=R.filter(r=>r.status==='pending'),rest=R.filter(r=>r.status!=='pending');
-   const item=r=>'<div class="card"><div class="row"><b>'+esc(r.student_name||r.student_id)+'</b>'+pill(r.status)+'</div><div class="mut">'+esc(r.parent_email)+'<br>Tarikh bayar: '+esc(r.paid_date||'-')+(r.amount?' · RM'+esc(r.amount):'')+(r.note?'<br>'+esc(r.note):'')+(r.reject_reason?'<br>Sebab tolak: '+esc(r.reject_reason):'')+'</div><div class="acts"><button class="btn ghost" data-v="'+esc(r.file_path)+'">Lihat resit</button>'+(r.status==='pending'?'<button class="btn ok" data-ok="'+r.id+'">Sahkan</button><button class="btn bad" data-no="'+r.id+'">Tolak</button>':'')+'</div></div>';
-   h+='<h2>Menunggu semakan ('+pend.length+')</h2>'+(pend.map(item).join('')||'<p class="mut">Tiada resit menunggu.</p>')+(rest.length?'<h2 style="margin-top:18px">Sudah disemak</h2>'+rest.map(item).join(''):'');
-   h+='<p class="mut">Mengesahkan resit tidak mengubah rekod rasmi di Sheet. Kemas kini pakej dan kredit masih dibuat oleh jurulatih.</p>';
-  }else if(tab==='due'){const C=(await rpc('coach_payments')).map(c=>Object.assign(c,{B:blocks(c.dates||[],c.package,c.payments)}));const owe=c=>c.B.filter(b=>!b.paid).length;C.sort((x,y)=>owe(y)-owe(x));
-   h+='<p class="mut">'+C.filter(owe).length+' pelajar ada set belum bayar. Isi tarikh bayar dan tekan Simpan. Kosongkan tarikh untuk buang.</p>'+C.map(c=>'<details class="card" data-s="'+esc(c.student_id)+'"'+(open===c.student_id?' open':'')+'><summary><b>'+esc(c.name)+'</b> '+(owe(c)?'<span class="pill p-due">'+owe(c)+' belum bayar</span>':'<span class="pill p-confirmed">OK</span>')+'</summary>'+c.B.concat({no:c.B.length+1,size:+c.package||1,dates:[],paid:''}).map(b=>'<div class="row" style="display:block"><div>'+(b.size>1?'Set ':'Kelas ')+b.no+' <span class="mut">'+(b.dates.map(serial).join(', ')||'belum berlangsung')+'</span></div><div class="pay"><input type="date" value="'+esc(b.paid)+'"><button class="btn ghost" data-pay="'+esc(c.student_id)+'|'+b.no+'">Simpan</button></div></div>').join('')+'</details>').join('');
-  }else{const L=await rpc('coach_links');const nm=id=>(stu.find(s=>s.Student_ID===id)||{}).Student_Name||id;
-   h+='<div class="card"><h2>Tambah pautan parent</h2><form id="lf2"><label>Emel parent</label><input id="le" type="email" required><label>Anak</label><select id="ls">'+stu.map(s=>'<option value="'+esc(s.Student_ID)+'">'+esc(s.Student_Name)+'</option>').join('')+'</select><button class="btn" style="width:100%">Pautkan</button></form></div>';
-   h+='<div class="card"><h2>Pautan sedia ada ('+L.length+')</h2>'+(L.map(l=>'<div class="row"><span>'+esc(l.email)+'<br><span class="mut">'+esc(nm(l.student_id))+'</span></span><button class="btn ghost" data-rm="'+esc(l.email)+'|'+esc(l.student_id)+'">Buang</button></div>').join('')||'<p class="mut">Belum ada.</p>')+'</div>';}
-  $('#app').innerHTML=h;
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
-  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const t=await tok();const r=await sbFetch('/storage/v1/object/sign/receipts/'+b.dataset.v.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({expiresIn:300})});if(r.ok&&r.j.signedURL)window.open(SB_URL+'/storage/v1'+r.j.signedURL,'_blank');else alert('Tak dapat buka fail.')});
-  document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=async()=>{b.disabled=true;const[s,n]=b.dataset.pay.split('|');open=s;try{await rpc('coach_set_payment',{p_student:s,p_block:+n,p_date:b.previousElementSibling.value||null});await render()}catch(x){alert(x.message);b.disabled=false}});
-  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=(await rpc('coach_receipts')).find(x=>String(x.id)===b.dataset.ok);await rpc('review_receipt',{p_id:b.dataset.ok,p_status:'confirmed',p_reason:null});
-   const c=r&&(await rpc('coach_payments')).find(x=>x.student_id===r.student_id);
-   if(c&&r.paid_date){const B=blocks(c.dates||[],c.package,c.payments),f=B.find(x=>!x.paid),no=f?f.no:B.length+1;if(confirm('Rekod bayaran '+dmy(r.paid_date)+' untuk '+c.name+', Set '+no+'?'))await rpc('coach_set_payment',{p_student:r.student_id,p_block:no,p_date:r.paid_date})}render()});
-  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{const why=prompt('Sebab tolak (parent akan nampak):');if(why===null)return;await rpc('review_receipt',{p_id:b.dataset.no,p_status:'rejected',p_reason:why});render()});
-  const lf=$('#lf2');if(lf)lf.onsubmit=async e=>{e.preventDefault();await rpc('coach_set_link',{p_email:$('#le').value,p_student:$('#ls').value,p_on:true});render()};
-  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const[e,s]=b.dataset.rm.split('|');if(!confirm('Buang pautan ini?'))return;await rpc('coach_set_link',{p_email:e,p_student:s,p_on:false});render()});
- };await render();
+ let tab='today',date=myToday(),sel='',q='',extra=new Set(),S=[],R=[],L=[];
+ const load=async()=>{const[c,r,l]=await Promise.all([rpc('coach_payments'),rpc('coach_receipts'),rpc('coach_links')]);S=c.map(x=>Object.assign(x,{B:blocks(x.dates||[],x.package,x.payments)}));R=r;L=l};
+ const owe=c=>c.B.filter(b=>!b.paid).length;
+ const who=c=>[dayMy[c.day]||c.day,c.location].filter(Boolean).join(' · ');
+ const owePill=c=>owe(c)?'<span class="pill p-due">'+owe(c)+' belum bayar</span>':'';
+ const person=c=>'<button class="card person" data-open="'+esc(c.student_id)+'"><span class="av sm">'+esc(String(c.name||'?').charAt(0))+'</span><span class="grow"><b>'+esc(c.name)+'</b><br><span class="mut">'+esc(who(c))+'</span></span>'+owePill(c)+'</button>';
+ const sets=(c,list)=>list.map(b=>'<div class="row" style="display:block"><div>'+(b.size>1?'Set ':'Kelas ')+b.no+' <span class="mut">'+(b.dates.map(serial).join(', ')||'belum berlangsung')+'</span></div><div class="pay"><input type="date" aria-label="Tarikh bayar" value="'+esc(b.paid)+'"><button class="btn ghost" data-pay="'+esc(c.student_id)+'|'+b.no+'">Simpan</button></div></div>').join('');
+ const views={
+  today(){const n=toSerial(date),day=weekday(date);const rec=c=>(c.attendance||[]).find(x=>x.date===n&&x.outcome!=='Not_Recorded');
+   const list=S.filter(c=>c.day===day||rec(c)||extra.has(c.student_id)),done=list.filter(rec).length,pres=list.filter(c=>(rec(c)||{}).outcome==='Present').length;
+   const others=S.filter(c=>!list.includes(c));
+   return '<h1>'+(date===myToday()?'Hari ini':esc(dayMy[day]))+'</h1><div class="mut">'+esc(dayMy[day])+', '+esc(dmy(date))+'</div><input type="date" id="day" aria-label="Pilih tarikh kelas" max="'+myToday()+'" value="'+date+'">'+
+    (list.length?'<p class="mut">'+done+' daripada '+list.length+' sudah ditanda · '+pres+' hadir</p>':'<div class="card empty"><h2>Tiada kelas berjadual</h2><p class="mut">Tambah pelajar di bawah kalau ada kelas ganti.</p></div>')+
+    list.map(c=>{const r=rec(c)||{};const btn=(v,l,k)=>'<button class="btn '+(r.outcome===v?k:'ghost')+'" aria-pressed="'+(r.outcome===v)+'" data-att="'+esc(c.student_id)+'|'+v+'">'+l+'</button>';
+     return '<div class="card"><div class="head"><div><b>'+esc(c.name)+'</b><div class="mut">'+esc(c.location||'')+(r.src==='sheet'?' · rekod dari Sheet':'')+'</div></div>'+owePill(c)+'</div><div class="acts">'+btn('Present','Hadir','ok')+btn('Absent','Tak hadir','bad')+'</div></div>'}).join('')+
+    (others.length?'<label for="add">Tambah pelajar lain</label><select id="add"><option value="">Pilih nama…</option>'+others.map(c=>'<option value="'+esc(c.student_id)+'">'+esc(c.name)+'</option>').join('')+'</select>':'')+
+    '<p class="mut">Parent nampak tanda ini terus. Tekan butang yang sama sekali lagi untuk batalkan.</p>';},
+  stu(){const c=S.find(x=>x.student_id===sel);
+   if(!c)return '<h1>Pelajar</h1><input id="q" type="search" placeholder="Cari nama" aria-label="Cari nama" value="'+esc(q)+'"><div id="list">'+S.map(person).join('')+'</div>';
+   const att=(c.attendance||[]).filter(x=>x.outcome!=='Not_Recorded').slice().reverse(),links=L.filter(l=>l.student_id===sel);
+   return '<button class="btn ghost" data-back>‹ Semua pelajar</button><div class="hero" style="margin-top:14px"><div class="av">'+esc(String(c.name||'?').charAt(0))+'</div><div><h1>'+esc(c.name)+'</h1><div class="mut">'+esc(who(c))+'</div></div></div>'+
+    '<div class="card"><h2>Bayaran</h2>'+sets(c,c.B.concat({no:c.B.length+1,size:+c.package||1,dates:[],paid:''}))+'</div>'+
+    '<div class="card"><h2>Kehadiran ('+att.filter(x=>x.outcome==='Present').length+' hadir)</h2>'+(att.map(x=>'<div class="row"><span><span class="tick'+(x.outcome==='Present'?'':' no')+'">'+(x.outcome==='Present'?'✓':'–')+'</span>'+serial(x.date)+'</span><span class="mut">'+esc(outLbl[x.outcome]||x.outcome)+'</span></div>').join('')||'<p class="mut">Belum ada rekod.</p>')+'</div>'+
+    '<div class="card"><h2>Emel parent</h2>'+(links.map(l=>'<div class="row"><span>'+esc(l.email)+'</span><button class="btn ghost" data-rm="'+esc(l.email)+'">Buang</button></div>').join('')||'<p class="mut">Belum dipautkan.</p>')+'<form id="lf2" style="margin-top:12px"><label for="le">Tambah emel</label><input id="le" type="email" required><button class="btn" style="width:100%">Pautkan</button></form></div>';},
+  due(){const C=S.filter(owe).sort((x,y)=>owe(y)-owe(x));
+   return '<h1>Bayaran</h1><p class="mut">'+C.length+' pelajar ada set belum direkod. Isi tarikh bayar, tekan Simpan.</p>'+(C.map(c=>'<details class="card" data-s="'+esc(c.student_id)+'"'+(sel===c.student_id?' open':'')+'><summary><b>'+esc(c.name)+'</b>'+owePill(c)+'</summary>'+sets(c,c.B.filter(b=>!b.paid))+'</details>').join('')||'<div class="card empty"><h2>Semua sudah direkod</h2></div>');},
+  rec(){const pend=R.filter(r=>r.status==='pending'),rest=R.filter(r=>r.status!=='pending');
+   const item=r=>'<div class="card"><div class="head"><b>'+esc(r.student_name||r.student_id)+'</b>'+pill(r.status)+'</div><div class="mut">'+esc(r.parent_email)+'<br>Tarikh bayar: '+esc(dmy(r.paid_date)||'-')+(r.amount?' · RM'+esc(r.amount):'')+(r.note?'<br>'+esc(r.note):'')+(r.reject_reason?'<br>Sebab tolak: '+esc(r.reject_reason):'')+'</div><div class="acts"><button class="btn ghost" data-v="'+esc(r.file_path)+'">Lihat resit</button>'+(r.status==='pending'?'<button class="btn ok" data-ok="'+r.id+'">Sahkan</button><button class="btn bad" data-no="'+r.id+'">Tolak</button>':'')+'</div></div>';
+   return '<h1>Resit</h1><h3>Menunggu semakan ('+pend.length+')</h3>'+(pend.map(item).join('')||'<div class="card empty"><h2>Tiada resit menunggu</h2></div>')+(rest.length?'<h3>Sudah disemak</h3>'+rest.map(item).join(''):'');}
+ };
+ const act=async(el,fn)=>{el.disabled=true;try{await fn();await load();draw()}catch(x){alert(x.message);el.disabled=false}};
+ const on=(s,f)=>document.querySelectorAll(s).forEach(el=>el.onclick=()=>f(el));
+ const bindOpen=()=>on('[data-open]',el=>{sel=el.dataset.open;window.scrollTo(0,0);draw()});
+ const draw=()=>{const n=R.filter(r=>r.status==='pending').length;
+  $('#app').innerHTML=views[tab]()+'<nav class="tabs">'+[['today','Hari ini'],['stu','Pelajar'],['due','Bayaran'],['rec','Resit']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='rec'&&n?' ('+n+')':'')+'</button>').join('')+'</nav>';
+  on('nav button',b=>{tab=b.dataset.t;sel='';q='';window.scrollTo(0,0);draw();load().then(()=>{if(!document.activeElement||!/INPUT|SELECT/.test(document.activeElement.tagName))draw()}).catch(()=>{})});
+  const d=$('#day');if(d)d.onchange=()=>{date=d.value&&d.value<=myToday()?d.value:myToday();extra=new Set();draw()};
+  const ad=$('#add');if(ad)ad.onchange=()=>{if(ad.value){extra.add(ad.value);draw()}};
+  on('[data-att]',b=>{const[s,v]=b.dataset.att.split('|');act(b,()=>{extra.add(s);return rpc('coach_set_attendance',{p_student:s,p_date:date,p_outcome:b.getAttribute('aria-pressed')==='true'?null:v})})});
+  const qi=$('#q');if(qi){const filter=()=>{q=qi.value;const k=q.trim().toLowerCase();$('#list').innerHTML=S.filter(c=>c.name.toLowerCase().includes(k)).map(person).join('')||'<p class="mut">Tiada nama sepadan.</p>';bindOpen()};qi.oninput=filter;filter()}
+  bindOpen();on('[data-back]',()=>{sel='';draw()});
+  on('[data-pay]',b=>{const[s,no]=b.dataset.pay.split('|');sel=s;act(b,()=>rpc('coach_set_payment',{p_student:s,p_block:+no,p_date:b.previousElementSibling.value||null}))});
+  const lf=$('#lf2');if(lf)lf.onsubmit=e=>{e.preventDefault();act(lf.querySelector('button'),()=>rpc('coach_set_link',{p_email:$('#le').value,p_student:sel,p_on:true}))};
+  on('[data-rm]',b=>{if(confirm('Buang pautan emel ini?'))act(b,()=>rpc('coach_set_link',{p_email:b.dataset.rm,p_student:sel,p_on:false}))});
+  on('[data-v]',async b=>{const t=await tok();const r=await sbFetch('/storage/v1/object/sign/receipts/'+b.dataset.v.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({expiresIn:300})});if(r.ok&&r.j.signedURL)window.open(SB_URL+'/storage/v1'+r.j.signedURL,'_blank');else alert('Tak dapat buka fail.')});
+  on('[data-ok]',b=>act(b,async()=>{const r=R.find(x=>String(x.id)===b.dataset.ok);await rpc('review_receipt',{p_id:b.dataset.ok,p_status:'confirmed',p_reason:null});
+   const c=r&&S.find(x=>x.student_id===r.student_id);
+   if(c&&r.paid_date){const f=c.B.find(x=>!x.paid),no=f?f.no:c.B.length+1;if(confirm('Rekod bayaran '+dmy(r.paid_date)+' untuk '+c.name+', Set '+no+'?'))await rpc('coach_set_payment',{p_student:r.student_id,p_block:no,p_date:r.paid_date})}}));
+  on('[data-no]',b=>{const why=prompt('Sebab tolak (parent akan nampak):');if(why!==null)act(b,()=>rpc('review_receipt',{p_id:b.dataset.no,p_status:'rejected',p_reason:why}))});
+ };
+ await load();draw();
 }
 
 (async()=>{
  try{let t=await tok();if(!t){await login();t=await tok()}
   ME=emailOf(t);$('#who').textContent=ME;
   let c=false;try{c=await rpc('is_coach')}catch(e){}ISCOACH=c===true;
-  if(ISCOACH){$('#panel').style.display='';await coachView()}else await parentView();
+  if(ISCOACH)await coachView();else await parentView();
  }catch(e){$('#app').innerHTML='<div class="card"><h2>Ralat</h2><p class="err">'+esc(e.message)+'</p><button class="btn" onclick="location.reload()">Cuba lagi</button></div>'}
 })();
 </script></body></html>
