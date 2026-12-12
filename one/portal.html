@@ -76,7 +76,11 @@ button.person{width:100%;text-align:left;color:var(--tx);font:inherit;cursor:poi
 .li{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid #1b3050;color:inherit;font:inherit;font-size:.9rem;padding:10px 0;text-align:left;cursor:pointer}.li:first-child{border-top:0}.li small{color:var(--mut);font-size:.78rem}
 .fam{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid #1b3050;color:inherit;font:inherit;padding:12px 0;text-align:left;cursor:pointer}.fam:first-child{border-top:0}.fam .grow b{display:block;font-size:.95rem}.fam .grow small,.fam .end small{display:block;color:var(--mut);font-size:.76rem}.fam .end{text-align:right;flex:none}.fam .av.sm{width:36px;height:36px;font-size:.95rem}
 .kid{display:block;width:100%;background:none;border:0;border-top:1px solid #1b3050;color:inherit;font:inherit;text-align:left;padding:10px 0}.kid:first-of-type{border-top:0}.kid>b{font-size:.9rem}.kid .li{border-top:0;padding:5px 0}.kid.att{cursor:pointer}
-.dots{display:flex;gap:5px;margin:2px 0 4px}.dots i{width:14px;height:14px;border-radius:4px}.dots .y{background:var(--acc)}.dots .n{background:var(--bad);opacity:.7}
+sup{font-size:.65rem;background:var(--bad);color:#fff;border-radius:99px;padding:1px 5px;vertical-align:top;margin-left:2px}
+.stu{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid #1b3050;color:inherit;font:inherit;padding:11px 0;text-align:left;cursor:pointer}.stu:first-child{border-top:0}.stu .grow b{display:block;font-size:.95rem}.stu .grow small{color:var(--mut);font-size:.76rem}.stu .end{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.stu .end small{font-size:.72rem;color:var(--mut)}.stu .av.sm{width:36px;height:36px;font-size:.95rem}
+.mb{display:block;width:48px;height:5px;border-radius:3px;background:#1b3050;overflow:hidden}.mb u{display:block;height:100%;background:var(--acc)}.mb u.hi{background:var(--warn)}
+.sec span{opacity:.6}.empty2{padding:16px}.empty2 p{margin:6px 0 0}.seg{display:flex;width:max-content;max-width:100%;overflow:auto}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 4px}.dots i{width:14px;height:14px;border-radius:4px}.dots .y{background:var(--acc)}.dots .n{background:var(--bad);opacity:.7}
 </style></head><body>
 <header><img class="logo" src="wg.png" alt="Water Glider Swim Coaching"><b>WGSC ONE</b><span id="who" class="mut"></span><span class="sp"></span><span><a id="panel" href="./" style="display:none">Panel</a> <button id="out">Log keluar</button></span></header>
 <main id="app"><p class="mut">Memuatkan…</p></main>
@@ -169,7 +173,7 @@ async function mailResit(body){
  catch(e){return{ok:false,error:'Tiada jawapan dari penghantar emel. Semak senarai resit.'}}
 }
 async function coachView(){
- let tab='dash',per='w',fam='',fq='',date=myToday(),sel='',q='',extra=new Set(),S=[],R=[],L=[],F=[],I=[],form=null,note=null,W=null,week=0,calSel='';
+ let tab='dash',per='w',fam='',fq='',psub='fam',ssub='prog',date=myToday(),sel='',q='',extra=new Set(),S=[],R=[],L=[],F=[],I=[],form=null,note=null,W=null,week=0,calSel='';
  const load=async()=>{const[c,r,l,f]=await Promise.all([rpc('coach_payments'),rpc('coach_receipts'),rpc('coach_links'),rpc('coach_billing')]);F=f.billing;I=f.issued;if(!W)W=(await rpc('get_state')).data||{};S=c.map(x=>Object.assign(x,{B:blocks(x.dates||[],x.package,x.payments)}));R=r;L=l};
  const owe=c=>c.B.filter(b=>!b.paid).length;
  const who=c=>[dayMy[c.day]||c.day,c.location].filter(Boolean).join(' · ');
@@ -238,9 +242,11 @@ async function coachView(){
     const rec=A.filter(a=>tn-a.d<=30),sets=f.kids.reduce((t,c)=>t+owe(c),0),paid=f.kids.flatMap(c=>c.B.filter(b=>b.paid).map(b=>b.paid)).sort().pop()||'';
     return Object.assign(f,{A,sets,paid,rate:rec.length?Math.round(rec.filter(a=>a.o==='Present').length/rec.length*100):null,n30:rec.filter(a=>a.o==='Present').length,label:f.name||f.kids.map(c=>c.name).join(', ')})}).sort((a,b)=>b.sets-a.sets||a.label.localeCompare(b.label))};
  const views={
-  par(){const FS=FAMS(),f=FS.find(x=>x.k===fam);
+  par(){const FS=FAMS(),f=FS.find(x=>x.k===fam),np=R.filter(r=>r.status==='pending').length,nu=I.filter(r=>!r.sent_at).length;
+   const sg='<div class="seg">'+[['fam','Keluarga',0],['due','Bayaran',S.filter(owe).length],['rec','Resit',np+nu]].map(([k,l,c])=>'<button data-psub="'+k+'" class="'+(psub===k?'on':'')+'">'+l+(c?' <sup>'+c+'</sup>':'')+'</button>').join('')+'</div>';
+   if(!f&&psub!=='fam')return '<div class="dh"><small>Kewangan semua keluarga</small><h1>Parent</h1></div>'+sg+views[psub]().replace(/^<h1>[^<]*<\/h1>/,'');
    if(!f){const owing=FS.filter(x=>x.sets),k=fq.trim().toLowerCase(),list=FS.filter(x=>!k||(x.label+' '+x.kids.map(c=>c.name).join(' ')).toLowerCase().includes(k));
-    return '<div class="dh"><small>'+FS.length+' keluarga · '+S.length+' pelajar</small><h1>Parent</h1></div>'+
+    return '<div class="dh"><small>'+FS.length+' keluarga · '+S.length+' pelajar</small><h1>Parent</h1></div>'+sg+
      '<div class="card flat"><div class="tiles t3"><div class="tile"><b class="'+(owing.length?'red':'')+'">'+owing.length+'</b><span>ada tunggakan</span></div><div class="tile"><b>'+(FS.length-owing.length)+'</b><span>lunas</span></div><div class="tile"><b>'+FS.filter(x=>!x.email).length+'</b><span>tiada emel</span></div></div></div>'+
      '<input id="fq" type="search" placeholder="Cari parent atau anak" aria-label="Cari parent" value="'+esc(fq)+'">'+
      '<div class="card flat">'+list.map(x=>'<button class="fam" data-fam="'+esc(x.k)+'"><span class="av sm">'+esc((x.label||'?').charAt(0))+'</span><span class="grow"><b>'+esc(x.label)+'</b><small>'+esc(x.kids.map(c=>c.name).join(' · '))+'</small></span><span class="end">'+(x.sets?'<small class="red">'+x.sets+' set tertunggak</small>':'<small class="grn">Lunas</small>')+'<small>'+(x.rate===null?'–':x.rate+'% hadir')+'</small></span></button>').join('')+'</div>';}
@@ -249,7 +255,7 @@ async function coachView(){
    return '<button class="btn ghost" data-fam="">‹ Semua parent</button><div class="dh" style="margin-top:12px"><small>'+esc(f.email||'Tiada emel pembayar')+'</small><h1>'+esc(f.label)+'</h1></div>'+
     '<div class="sec">Kewangan</div><div class="card flat"><div class="tiles t3"><div class="tile"><b class="'+(f.sets?'red':'grn')+'">'+(f.sets?(est?'RM'+est:f.sets+' set'):'RM0')+'</b><span>tertunggak</span>'+(f.sets&&est?'<small>'+f.sets+' set × RM'+f.fee+'</small>':'')+'</div><div class="tile"><b>'+(f.fee?'RM'+f.fee:'–')+'</b><span>yuran / set</span></div><div class="tile"><b>'+(f.paid?esc(dmy(f.paid).slice(0,5)):'–')+'</b><span>bayaran terakhir</span></div></div>'+
      f.kids.map(c=>'<div class="kid"><b>'+esc(c.name)+'</b>'+(c.B.length?c.B.slice(-4).map(b=>'<div class="li"><span>Set '+b.no+' <small>'+b.dates.length+'/'+b.size+' kelas</small></span>'+(b.paid?'<small class="grn">Dibayar '+esc(dmy(b.paid).slice(0,5))+'</small>':'<small class="red">Belum bayar</small>')+'</div>').join(''):'<p class="mut sm">Belum ada set.</p>')+'</div>').join('')+
-     (f.sets?'<button class="btn" style="width:100%;margin-top:12px" data-open="'+esc((f.kids.find(owe)||f.kids[0]).student_id)+'">Rekod bayaran</button>':'')+'</div>'+
+     (f.sets?'<button class="btn" style="width:100%;margin-top:12px" data-ss="pay" data-open="'+esc((f.kids.find(owe)||f.kids[0]).student_id)+'">Rekod bayaran</button>':'')+'</div>'+
     '<div class="sec">Resit</div><div class="card flat">'+(iss.map(r=>'<div class="li"><span>'+esc(r.no)+' <small>'+esc(dmy(String(r.paid_date||r.created_at||'').slice(0,10)).slice(0,5))+'</small></span><span><b>RM'+esc(r.amount)+'</b> <small class="'+(r.sent_at?'grn':'red')+'">'+(r.sent_at?'dihantar':'belum')+'</small></span></div>').join('')||'<p class="mut sm">Belum ada resit dikeluarkan.</p>')+'</div>'+
     '<div class="sec">Kehadiran</div><div class="card flat">'+f.kids.map(c=>{const a=(c.attendance||[]).filter(x=>x.outcome&&x.outcome!=='Not_Recorded'),p=a.filter(x=>x.outcome==='Present').length;return '<button class="kid att" data-open="'+esc(c.student_id)+'"><div class="li"><span><b>'+esc(c.name)+'</b> <small>'+esc(who(c))+'</small></span><small>'+p+'/'+a.length+' hadir</small></div><div class="dots">'+dots(c)+'</div></button>'}).join('')+'<p class="mut sm"><span class="dot c"></span>hadir <span class="dot r"></span>tak hadir · 10 kelas terakhir</p></div>';},
   dash:DASH,
@@ -275,13 +281,28 @@ async function coachView(){
      return '<div class="card"><div class="head"><div><b>'+esc(c.name)+'</b><div class="mut">'+esc(c.location||'')+(r.src==='sheet'?' · rekod dari Sheet':'')+'</div></div>'+owePill(c)+'</div><div class="acts">'+btn('Present','Hadir','ok')+btn('Absent','Tak hadir','bad')+'</div></div>'}).join('')+
     (others.length?'<label for="add">Tambah pelajar lain</label><select id="add"><option value="">Pilih nama…</option>'+others.map(c=>'<option value="'+esc(c.student_id)+'">'+esc(c.name)+'</option>').join('')+'</select>':'')+
     '<p class="mut">Parent nampak tanda ini terus. Tekan butang yang sama sekali lagi untuk batalkan.</p>';},
-  stu(){const c=S.find(x=>x.student_id===sel);
-   if(!c)return '<h1>Pelajar</h1><input id="q" type="search" placeholder="Cari nama" aria-label="Cari nama" value="'+esc(q)+'"><div id="list">'+S.map(person).join('')+'</div>';
-   const att=(c.attendance||[]).filter(x=>x.outcome!=='Not_Recorded').slice().reverse(),links=L.filter(l=>l.student_id===sel);
-   return '<button class="btn ghost" data-back>‹ Semua pelajar</button><div class="hero" style="margin-top:14px"><div class="av">'+esc(String(c.name||'?').charAt(0))+'</div><div><h1>'+esc(c.name)+'</h1><div class="mut">'+esc(who(c))+'</div></div></div>'+
-    '<div class="card"><h2>Bayaran</h2>'+sets(c,c.B.concat({no:c.B.length+1,size:+c.package||1,dates:[],paid:''}))+'</div>'+
-    '<div class="card"><h2>Kehadiran ('+att.filter(x=>x.outcome==='Present').length+' hadir)</h2>'+(att.map(x=>'<div class="row"><span><span class="tick'+(x.outcome==='Present'?'':' no')+'">'+(x.outcome==='Present'?'✓':'–')+'</span>'+serial(x.date)+'</span><span class="mut">'+esc(outLbl[x.outcome]||x.outcome)+'</span></div>').join('')||'<p class="mut">Belum ada rekod.</p>')+'</div>'+
-    '<div class="card"><h2>Emel parent</h2>'+(links.map(l=>'<div class="row"><span>'+esc(l.email)+'</span><button class="btn ghost" data-rm="'+esc(l.email)+'">Buang</button></div>').join('')||'<p class="mut">Belum dipautkan.</p>')+'<form id="lf2" style="margin-top:12px"><label for="le">Tambah emel</label><input id="le" type="email" required><button class="btn" style="width:100%">Pautkan</button></form></div>';},
+  stu(){const c=S.find(x=>x.student_id===sel),P=id=>(W.Students||[]).find(p=>p.Student_ID===id)||{};
+   const A=c=>(c.attendance||[]).filter(x=>x.outcome&&x.outcome!=='Not_Recorded'),cur=c=>c.B.length?c.B[c.B.length-1]:null;
+   const rate=c=>{const a=A(c);return a.length?Math.round(a.filter(x=>x.outcome==='Present').length/a.length*100):null};
+   const slot=c=>{const p=P(c.student_id);return [dayMy[c.day]||c.day,p.Default_Start?hm(+p.Default_Start):''].filter(Boolean).join(' ')};
+   if(!c){const k=q.trim().toLowerCase(),O=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const L=S.filter(x=>!k||x.name.toLowerCase().includes(k)).sort((x,y)=>(O.indexOf(x.day)+1||9)-(O.indexOf(y.day)+1||9)||(+P(x.student_id).Default_Start||0)-(+P(y.student_id).Default_Start||0));
+    const row=x=>{const b=cur(x),r=rate(x);return '<button class="stu" data-open="'+esc(x.student_id)+'"><span class="av sm">'+esc(x.name.charAt(0))+'</span><span class="grow"><b>'+esc(x.name)+'</b><small>'+esc([(P(x.student_id).Default_Start?hm(+P(x.student_id).Default_Start):''),x.location].filter(Boolean).join(' · '))+'</small></span><span class="end">'+(b&&b.size>1?'<i class="mb"><u style="width:'+Math.round(b.dates.length/b.size*100)+'%" class="'+(b.dates.length>=b.size-1?'hi':'')+'"></u></i><small>'+b.dates.length+'/'+b.size+'</small>':'<small>'+(b?b.dates.length+' kelas':'–')+'</small>')+(owe(x)?'<small class="red">belum bayar</small>':'')+'</span></button>'};
+    const G=new Map();L.forEach(x=>{const d=dayMy[x.day]||'Tiada jadual';if(!G.has(d))G.set(d,[]);G.get(d).push(x)});
+    return '<div class="dh"><small>'+S.length+' pelajar aktif</small><h1>Pelajar</h1></div><input id="q" type="search" placeholder="Cari nama" aria-label="Cari nama" value="'+esc(q)+'"><div id="list">'+[...G].map(([d,l])=>'<div class="sec">'+esc(d)+' <span>'+l.length+'</span></div><div class="card flat">'+l.map(row).join('')+'</div>').join('')+'</div>';}
+   const a=A(c),pr=a.filter(x=>x.outcome==='Present').length,b=cur(c),links=L.filter(l=>l.student_id===sel),bl=bill(c.student_id),last=a.length?a[a.length-1].date:0;
+   const sg='<div class="seg">'+[['prog','Progress'],['att','Kehadiran'],['pay','Bayaran'],['par','Parent']].map(([k,l])=>'<button data-ssub="'+k+'" class="'+(ssub===k?'on':'')+'">'+l+(k==='pay'&&owe(c)?' <sup>'+owe(c)+'</sup>':'')+'</button>').join('')+'</div>';
+   const body={
+    prog:()=>'<div class="sec">Pakej semasa</div><div class="card flat">'+(b?'<div class="li"><span><b>Set '+b.no+'</b> <small>'+(b.size>1?b.size+' kelas':'bayar ikut kelas')+'</small></span>'+(b.paid?'<small class="grn">Dibayar</small>':'<small class="red">Belum bayar</small>')+'</div>'+lanes(b)+'<p class="mut sm">'+(b.size>1?(b.size-b.dates.length>0?'Tinggal '+(b.size-b.dates.length)+' kelas dalam set ini.':'Set penuh. Set baru bermula kelas seterusnya.'):'')+'</p>':'<p class="mut">Belum ada kelas direkod.</p>')+'</div>'+
+     '<div class="sec">Ringkasan</div><div class="card flat"><div class="tiles t3"><div class="tile"><b>'+pr+'</b><span>kelas hadir</span></div><div class="tile"><b>'+(rate(c)===null?'–':rate(c)+'%')+'</b><span>kadar hadir</span></div><div class="tile"><b>'+c.B.length+'</b><span>set</span></div></div></div>'+
+     '<div class="sec">Kemahiran</div><div class="card flat empty2"><b>Belum ada silibus</b><p class="mut sm">Bila silibus WGSC dah ditetapkan, tahap dan kemahiran pelajar keluar di sini, dan coach boleh tanda Lulus / Sedang / Belum.</p></div>',
+    att:()=>'<div class="card flat" style="margin-top:4px"><div class="tiles t3"><div class="tile"><b>'+pr+'</b><span>hadir</span></div><div class="tile"><b>'+(a.length-pr)+'</b><span>tak hadir</span></div><div class="tile"><b>'+(last?esc(serial(last).slice(0,5)):'–')+'</b><span>terakhir</span></div></div><div class="dots">'+a.slice(-14).map(x=>'<i class="'+(x.outcome==='Present'?'y':'n')+'"></i>').join('')+'</div></div>'+
+     '<div class="sec">Sejarah</div><div class="card flat">'+(a.slice().reverse().map(x=>'<div class="li"><span>'+esc(serial(x.date))+'</span><small class="'+(x.outcome==='Present'?'grn':'red')+'">'+esc(outLbl[x.outcome]||x.outcome)+'</small></div>').join('')||'<p class="mut">Belum ada rekod.</p>')+'</div>',
+    pay:()=>'<div class="sec">Set & tarikh bayar</div><div class="card flat">'+sets(c,c.B.concat({no:c.B.length+1,size:+c.package||1,dates:[],paid:''}).slice().reverse())+'</div><p class="mut sm">Isi tarikh bayar, tekan Simpan. Resit boleh dihantar terus ke parent.</p>',
+    par:()=>'<div class="sec">Pembayar</div><div class="card flat">'+(bl?'<div class="li"><span><b>'+esc(bl.payer_name||'-')+'</b><br><small>'+esc(bl.email||'')+'</small></span>'+(bl.email?'<button class="lk" data-fam="'+esc(String(bl.email).toLowerCase())+'" data-tp>Lihat keluarga ›</button>':'')+'</div>':'<p class="mut">Tiada maklumat pembayar.</p>')+'</div>'+
+     '<div class="sec">Emel akses portal</div><div class="card flat">'+(links.map(l=>'<div class="li"><span>'+esc(l.email)+'</span><button class="lk" data-rm="'+esc(l.email)+'">Buang</button></div>').join('')||'<p class="mut">Belum dipautkan.</p>')+'<form id="lf2" style="margin:8px 0 12px"><input id="le" type="email" required placeholder="Emel parent" aria-label="Tambah emel"><button class="btn" style="width:100%">Pautkan</button></form></div>'
+   };
+   return '<button class="lk" data-back>‹ Semua pelajar</button><div class="hero" style="margin-top:14px"><div class="av">'+esc(c.name.charAt(0))+'</div><div><h1>'+esc(c.name)+'</h1><div class="mut">'+esc([slot(c),c.location].filter(Boolean).join(' · '))+'</div></div></div>'+sg+(body[ssub]||body.prog)();},
   due(){const C=S.filter(owe).sort((x,y)=>owe(y)-owe(x));
    return '<h1>Bayaran</h1><p class="mut">'+C.length+' pelajar ada set belum direkod. Isi tarikh bayar, tekan Simpan.</p>'+(C.map(c=>'<details class="card" data-s="'+esc(c.student_id)+'"'+(sel===c.student_id?' open':'')+'><summary><b>'+esc(c.name)+'</b>'+owePill(c)+'</summary>'+sets(c,c.B.filter(b=>!b.paid))+'</details>').join('')||'<div class="card empty"><h2>Semua sudah direkod</h2></div>');},
   rec(){const pend=R.filter(r=>r.status==='pending'),rest=R.filter(r=>r.status!=='pending');
@@ -291,22 +312,24 @@ async function coachView(){
  };
  const act=async(el,fn)=>{el.disabled=true;try{await fn();await load();draw()}catch(x){alert(x.message);el.disabled=false}};
  const on=(s,f)=>document.querySelectorAll(s).forEach(el=>el.onclick=()=>f(el));
- const bindOpen=()=>on('[data-open]',el=>{sel=el.dataset.open;window.scrollTo(0,0);draw()});
+ const bindOpen=()=>on('[data-open]',el=>{if(tab!=='due')tab='stu';if(el.dataset.ss)ssub=el.dataset.ss;sel=el.dataset.open;window.scrollTo(0,0);draw()});
  const draw=()=>{const n=R.filter(r=>r.status==='pending').length;
-  $('#app').innerHTML=(note?'<div class="card" role="status"><p class="'+(note.ok?'msg good':'msg err')+'">'+esc(note.text)+'</p></div>':'')+(form?sheet():views[tab]())+'<nav class="tabs">'+[['dash','Utama'],['cal','Kalendar'],['par','Parent'],['stu','Pelajar'],['due','Bayaran'],['rec','Resit']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='rec'&&n?' ('+n+')':'')+'</button>').join('')+'</nav>';
-  on('nav button',b=>{form=null;note=null;tab=b.dataset.t;sel='';fam='';q='';window.scrollTo(0,0);draw();load().then(()=>{if(!document.activeElement||!/INPUT|SELECT/.test(document.activeElement.tagName))draw()}).catch(()=>{})});
+  $('#app').innerHTML=(note?'<div class="card" role="status"><p class="'+(note.ok?'msg good':'msg err')+'">'+esc(note.text)+'</p></div>':'')+(form?sheet():views[tab]())+'<nav class="tabs">'+[['dash','Utama'],['cal','Kalendar'],['par','Parent'],['stu','Pelajar']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='par'&&n?' <sup>'+n+'</sup>':'')+'</button>').join('')+'</nav>';
+  on('nav button',b=>{form=null;note=null;tab=b.dataset.t;sel='';fam='';psub='fam';ssub='prog';q='';window.scrollTo(0,0);draw();load().then(()=>{if(!document.activeElement||!/INPUT|SELECT/.test(document.activeElement.tagName))draw()}).catch(()=>{})});
   const d=$('#day');if(d)d.onchange=()=>{date=d.value&&d.value<=myToday()?d.value:myToday();extra=new Set();draw()};
   const ad=$('#add');if(ad)ad.onchange=()=>{if(ad.value){extra.add(ad.value);draw()}};
   on('[data-att]',b=>{const[s,v]=b.dataset.att.split('|');act(b,()=>{extra.add(s);return rpc('coach_set_attendance',{p_student:s,p_date:date,p_outcome:b.getAttribute('aria-pressed')==='true'?null:v})})});
-  const qi=$('#q');if(qi){const filter=()=>{q=qi.value;const k=q.trim().toLowerCase();$('#list').innerHTML=S.filter(c=>c.name.toLowerCase().includes(k)).map(person).join('')||'<p class="mut">Tiada nama sepadan.</p>';bindOpen()};qi.oninput=filter;filter()}
-  on('[data-fam]',b=>{fam=b.dataset.fam;window.scrollTo(0,0);draw()});
+  const qi=$('#q');if(qi){const filter=()=>{q=qi.value;const k=q.trim().toLowerCase();};qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;draw();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
+  on('[data-psub]',b=>{psub=b.dataset.psub;draw()});
+  on('[data-ssub]',b=>{ssub=b.dataset.ssub;draw()});
+  on('[data-fam]',b=>{fam=b.dataset.fam;if(b.hasAttribute('data-tp')){tab='par';psub='fam';sel=''}window.scrollTo(0,0);draw()});
   const fqi=$('#fq');if(fqi)fqi.oninput=()=>{fq=fqi.value;const p=fqi.selectionStart;draw();const n=$('#fq');n.focus();n.setSelectionRange(p,p)};
   on('[data-per]',b=>{per=b.dataset.per;draw()});
-  on('[data-go]',b=>{const g=b.dataset.go;if(g==='prog'||g==='away'){const e=document.getElementById(g);if(e)e.scrollIntoView({behavior:'smooth'});return}tab=g;sel='';if(g==='today')date=myToday();window.scrollTo(0,0);draw()});
+  on('[data-go]',b=>{const g=b.dataset.go;if(g==='prog'||g==='away'){const e=document.getElementById(g);if(e)e.scrollIntoView({behavior:'smooth'});return}if(g==='due'||g==='rec'){psub=g;g='par';fam=''}tab=g;sel='';if(g==='today')date=myToday();window.scrollTo(0,0);draw()});
   on('[data-wk]',b=>{week=+b.dataset.wk?week+ +b.dataset.wk:0;calSel='';draw()});
   on('[data-ev]',b=>{calSel=b.dataset.ev;draw();if(calSel)window.scrollTo(0,0)});
   on('[data-st]',b=>{tab='stu';sel=b.dataset.st;window.scrollTo(0,0);draw()});
-  bindOpen();on('[data-back]',()=>{sel='';draw()});
+  bindOpen();on('[data-back]',()=>{sel='';ssub='prog';draw()});
   on('[data-pay]',b=>{const[s,no]=b.dataset.pay.split('|');sel=s;const date=b.previousElementSibling.value,c=S.find(x=>x.student_id===s),old=c.B.find(x=>x.no===+no);
    if(!date||(old&&old.paid))return act(b,()=>rpc('coach_set_payment',{p_student:s,p_block:+no,p_date:date||null}));
    open({s,no:+no,date,amount:'',rid:null,send:(Date.now()-Date.parse(date))<8*864e5})});
