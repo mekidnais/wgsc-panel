@@ -314,7 +314,7 @@ async function coachView(){
  const on=(s,f)=>document.querySelectorAll(s).forEach(el=>el.onclick=()=>f(el));
  const bindOpen=()=>on('[data-open]',el=>{if(tab!=='due')tab='stu';if(el.dataset.ss)ssub=el.dataset.ss;sel=el.dataset.open;window.scrollTo(0,0);draw()});
  const draw=()=>{const n=R.filter(r=>r.status==='pending').length;
-  $('#app').innerHTML=(note?'<div class="card" role="status"><p class="'+(note.ok?'msg good':'msg err')+'">'+esc(note.text)+'</p></div>':'')+(form?sheet():views[tab]())+'<nav class="tabs">'+[['dash','Utama'],['cal','Kalendar'],['par','Parent'],['stu','Pelajar']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='par'&&n?' <sup>'+n+'</sup>':'')+'</button>').join('')+'</nav>';
+  $('#app').innerHTML=(note?'<div class="card" role="status"><p class="'+(note.ok?'msg good':'msg err')+'">'+esc(note.text)+'</p></div>':'')+(form?sheet():views[tab]())+'<nav class="tabs">'+[['dash','Dashboard'],['cal','Attendance'],['par','Payment'],['stu','Student']].map(([t,l])=>'<button data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+ICON[t]+l+(t==='par'&&n?' <sup>'+n+'</sup>':'')+'</button>').join('')+'</nav>';
   on('nav button',b=>{form=null;note=null;tab=b.dataset.t;sel='';fam='';psub='fam';ssub='prog';q='';window.scrollTo(0,0);draw();load().then(()=>{if(!document.activeElement||!/INPUT|SELECT/.test(document.activeElement.tagName))draw()}).catch(()=>{})});
   const d=$('#day');if(d)d.onchange=()=>{date=d.value&&d.value<=myToday()?d.value:myToday();extra=new Set();draw()};
   const ad=$('#add');if(ad)ad.onchange=()=>{if(ad.value){extra.add(ad.value);draw()}};
